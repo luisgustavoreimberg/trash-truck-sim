@@ -89,13 +89,15 @@ public partial class Main : Node3D
         var wheels = truck.Wheels.Select(w =>
             $"{WheelLabels[w.Name]}: {w.Compression * 100:0.0} cm, {w.LoadNewtons / 1000:0.0} kN, "
             + $"{KmPerHour(w.AngularVelocity * truck.Spec.WheelRadius)} km/h, {GroundLabel(w)}");
+        var hottest = truck.Wheels.Select(w => w.Brake).MaxBy(b => b.TemperatureC)!;
         _readout.Text = "Dirigir: W/S ou setas aceleram e freiam, A/D ou setas viram\n"
             + "Câmbio: R liga e desliga a ré, M alterna automático e manual, Q/E reduzem e sobem a marcha\n"
             + "Carga: C alterna entre vazio e cheio\n"
             + "Soltar o caminhão: 1 plano   2 curva   3 rampa   4 terra\n\n"
             + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h   Marcha: {GearLabel(truck.Powertrain.Gear)}   "
             + $"Câmbio: {(_manualGear is null ? "automático" : "manual")}   Motor: {truck.Powertrain.EngineRpm:0} rpm   "
-            + $"Peso: {truck.Mass:0} kg\n\n"
+            + $"Peso: {truck.Mass:0} kg\n"
+            + $"Freio mais quente: {hottest.TemperatureC:0} °C, com {hottest.Strength(truck.Spec) * 100:0}% da força\n\n"
             + "Compressão, força no piso, velocidade da banda e piso por roda\n" + string.Join("\n", wheels);
     }
 

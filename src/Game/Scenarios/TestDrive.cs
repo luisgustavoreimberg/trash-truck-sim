@@ -12,11 +12,12 @@ public sealed class TestDrive
     private readonly List<Sample> _samples = [];
 
     /// <param name="driver">Asked every physics tick what to do next.</param>
-    public TestDrive(string name, Truck truck, Func<TestDrive, TruckCommands> driver)
+    public TestDrive(string name, Truck truck, Func<TestDrive, TruckCommands> driver, float endsAt)
     {
         Name = name;
         Truck = truck;
         _driver = driver;
+        EndsAt = endsAt;
         // Trucks touch the ground but not each other, so many can share the same place.
         truck.CollisionLayer = 0;
     }
@@ -24,13 +25,17 @@ public sealed class TestDrive
     public string Name { get; }
     public Truck Truck { get; }
     public float Time { get; private set; }
+    public float EndsAt { get; }
+    public bool HasEnded => Time >= EndsAt;
     public IReadOnlyList<Sample> Samples => _samples;
 
     public void Advance(float delta)
     {
+        if (HasEnded) return;
         Time += delta;
         _samples.Add(Sample.Of(Truck, Time));
         Truck.Commands = _driver(this);
+        if (HasEnded) Truck.ProcessMode = Node.ProcessModeEnum.Disabled;
     }
 
     public Recording Between(float from, float to) => new([.. _samples.Where(s => s.Time >= from && s.Time < to)]);
@@ -41,9 +46,12 @@ public sealed class TestDrive
 
     /// <summary>Throttle that brings the truck to a speed and keeps it there.</summary>
     public float ThrottleFor(float speed) => Mathf.Clamp((speed - Truck.ForwardSpeed) * 3, 0, 1);
+
+    /// <summary>Brake that keeps a truck going downhill from passing a speed.</summary>
+    public float BrakeFor(float speed) => Mathf.Clamp(Truck.ForwardSpeed - speed, 0, 1);
 }
 
-public readonly record struct WheelSample(float Load, float Compression, float TreadSpeed, bool IsFront, Surface? Surface);
+public readonly record struct WheelSample(float Load, float Compression, float TreadSpeed, float BrakeTemperatureC, bool IsFront, Surface? Surface);
 
 public readonly record struct Sample(
     float Time, Vector3 Position, Basis Basis, Vector3 Velocity, Vector3 Spin, float Steering, int Gear, float EngineRpm, float EngineLoad,
@@ -53,7 +61,7 @@ public readonly record struct Sample(
         time, truck.GlobalPosition, truck.GlobalBasis, truck.LinearVelocity, truck.AngularVelocity,
         truck.Commands.Steering, truck.Powertrain.Gear, truck.Powertrain.EngineRpm, truck.Powertrain.EngineLoad,
         [.. truck.Wheels.Select(w => new WheelSample(
-            w.LoadNewtons, w.Compression, w.AngularVelocity * truck.Spec.WheelRadius, w.Steers, w.Surface))]);
+            w.LoadNewtons, w.Compression, w.AngularVelocity * truck.Spec.WheelRadius, w.Brake.TemperatureC, w.Steers, w.Surface))]);
 
     public float Speed => Velocity.Length();
     public float ForwardSpeed => -Velocity.Dot(Basis.Z);
@@ -113,6 +121,8 @@ public sealed class Recording(IReadOnlyList<Sample> samples)
     /// <summary>Largest movement of any single wheel, which also exposes pitch and roll oscillation.</summary>
     public float WheelTravelRange => Enumerable.Range(0, First.Wheels.Length)
         .Max(i => samples.Max(s => s.Wheels[i].Compression) - samples.Min(s => s.Wheels[i].Compression));
+
+    public float HottestBrakeC => samples.Max(s => s.Wheels.Max(w => w.BrakeTemperatureC));
 
     /// <summary>Time with two or more wheels off the ground.</summary>
     public float SecondsOnTwoWheels => samples.Zip(samples.Skip(1))

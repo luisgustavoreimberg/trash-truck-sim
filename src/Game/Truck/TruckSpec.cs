@@ -75,6 +75,21 @@ public partial class TruckSpec : Resource
     /// <summary>Per rear wheel at full brake, in N·m.</summary>
     [Export] public float RearBrakeTorque { get; set; }
 
+    /// <summary>Of one wheel's brake, in J/K. Kept below a real one, so that a short island descent is enough to overheat it.</summary>
+    [Export] public float BrakeHeatCapacity { get; set; }
+
+    /// <summary>Time for a brake to lose about two thirds of its heat, in s.</summary>
+    [Export] public float BrakeCoolingTime { get; set; }
+
+    /// <summary>Temperature at which the brake starts to lose force.</summary>
+    [Export] public float BrakeFadeStartC { get; set; }
+
+    /// <summary>Temperature at which the brake is at its weakest.</summary>
+    [Export] public float BrakeFadeEndC { get; set; }
+
+    /// <summary>Fraction of the force left at the weakest. Enough to hold a full truck on a steep slope.</summary>
+    [Export] public float FadedBrakeFraction { get; set; }
+
     [ExportGroup("Engine")]
     /// <summary>Full throttle torque in N·m (y) by engine speed in rpm (x), in ascending order, up to where the governor starts to act.</summary>
     [Export] public Vector2[] TorqueCurve { get; set; } = [];

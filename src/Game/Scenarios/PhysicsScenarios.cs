@@ -20,6 +20,14 @@ public partial class PhysicsScenarios : Node3D
     private const float DescentEndsAt = 16;
     private const float EndsAt = 22;
     private static readonly int[] PartialThrottles = [60, 75, 90];
+    private const float DescentSpeed = 8;
+    private const float LongDescentEndsAt = 44;
+    private const float ColdStopAt = 14;
+    private const float WarmStopAt = 37;
+    private const float HotStopAt = 43;
+    private const float ResumesAt = 100;
+    private const float CooledStopAt = 110;
+    private const float StopAndGoPeriod = 14;
     private const float LoadedAt = 5;
     private const float UnloadedAt = 13;
     /// <summary>A little below the 4.4 m of the ramp, as a full truck sits lower on its springs.</summary>
@@ -37,7 +45,6 @@ public partial class PhysicsScenarios : Node3D
     [Export] public Surface Dirt { get; set; } = null!;
 
     private readonly List<TestDrive> _drives = [];
-    private float _elapsed;
     private bool _passed = true;
 
     public override void _Ready()
@@ -104,6 +111,18 @@ public partial class PhysicsScenarios : Node3D
         Launch("Volante no limite cheio", Pad("AsphaltPad"), FullLock, full: true);
         Launch("Desvio brusco cheio", Pad("AsphaltPad"), SuddenSwerve, full: true);
 
+        Launch("Descida longa em 4ª", HillTop, d => DescendAt(d, gear: 4), full: true, endsAt: LongDescentEndsAt);
+        Launch("Descida longa em 2ª", HillTop, d => DescendAt(d, gear: 2), full: true, endsAt: LongDescentEndsAt);
+        // Collecting on a flat street: up to speed and back to a stop, over and over, with a full truck.
+        Launch("Anda e para cheio", Pad("AsphaltPad"), d => d.Time < SettledAt || (d.Time - SettledAt) % StopAndGoPeriod > StopAndGoPeriod / 2
+            ? new(Brake: 0.6f)
+            : new(d.ThrottleFor(DescentSpeed)), full: true, endsAt: SettledAt + 6 * StopAndGoPeriod);
+        Launch("Parada com freio frio", HillTop, d => StopOnDescent(d, ColdStopAt), full: true, endsAt: ColdStopAt + 8);
+        Launch("Parada com freio quente", HillTop, d => StopOnDescent(d, WarmStopAt), full: true, endsAt: WarmStopAt + 8);
+        Launch("Parada com freio muito quente", HillTop, d => d.Time < ResumesAt
+            ? StopOnDescent(d, HotStopAt)
+            : StopOnDescent(d, CooledStopAt), full: true, endsAt: CooledStopAt + 8);
+
         Launch("Ré", Pad("AsphaltPad"), d => d.Time < ReleasedAt
             ? new(d.ThrottleFor(5))
             : d.Time < 17 ? new(Throttle: d.Truck.ForwardSpeed > -2 ? 0.5f : 0, Brake: d.Truck.ForwardSpeed > 0.5f ? 0.5f : 0, Reverse: true)
@@ -115,9 +134,8 @@ public partial class PhysicsScenarios : Node3D
         // An exception here would only be logged and the run would never end, so it has to count as a failure.
         try
         {
-            _elapsed += (float)delta;
             foreach (var drive in _drives) drive.Advance((float)delta);
-            if (_elapsed < EndsAt) return;
+            if (_drives.Any(d => !d.HasEnded)) return;
 
             CheckGround();
             CheckParking();
@@ -130,6 +148,7 @@ public partial class PhysicsScenarios : Node3D
             CheckGearbox();
             CheckEngineSound();
             CheckPayload();
+            CheckBrakeHeat();
             CheckNothingExplodes();
         }
         catch (Exception e)
@@ -172,6 +191,13 @@ public partial class PhysicsScenarios : Node3D
     private static TruckCommands Descend(TestDrive drive, int gear) =>
         new(Brake: drive.Time < SettledAt || drive.Time > DescentEndsAt ? 1 : 0, ManualGear: gear);
 
+    private static TruckCommands DescendAt(TestDrive drive, int gear) =>
+        new(Brake: drive.Time < SettledAt ? 1 : drive.BrakeFor(DescentSpeed), ManualGear: gear);
+
+    /// <summary>Stops short of full brake. At full, the tires are the limit and a slightly hot brake makes no difference.</summary>
+    private static TruckCommands StopOnDescent(TestDrive drive, float stopAt) =>
+        drive.Time < stopAt ? DescendAt(drive, gear: 4) : new(Brake: 0.7f, ManualGear: 4);
+
     private static TruckCommands FollowCurve(TestDrive drive, float speed)
     {
         var hasFinished = CurveLine.ProgressAt(drive.Truck.GlobalPosition) > 45;
@@ -209,7 +235,7 @@ public partial class PhysicsScenarios : Node3D
         }
 
         var flat = Drive("Flat");
-        var weight = flat.Truck.Mass * flat.Truck.GetGravity().Length();
+        var weight = flat.Truck.Mass * (float)ProjectSettings.GetSetting("physics/3d/default_gravity");
         var flatSample = flat.Samples[^1];
         var sag = flatSample.RearSag;
         Check("Flat: rodas sustentam o peso", flatSample.Wheels.Sum(w => w.Load) / weight, ratio => Math.Abs(ratio - 1) < 0.02f, "do peso");
@@ -438,6 +464,44 @@ public partial class PhysicsScenarios : Node3D
         Check("Velocidade constante cheio: vibração das rodas", steady.TreadFlutter, v => v < 0.02f, "m/s entre quadros");
     }
 
+    private void CheckBrakeHeat()
+    {
+        var high = Drive("Descida longa em 4ª");
+        var low = Drive("Descida longa em 2ª");
+        var fadeStartsAt = high.Truck.Spec.BrakeFadeStartC;
+        foreach (var drive in new[] { high, low })
+            Check($"{drive.Name}: velocidade mantida", drive.Between(20, LongDescentEndsAt).Samples.Average(s => s.ForwardSpeed), s => Math.Abs(s - DescentSpeed) < 0.6f, "m/s");
+        Check("Descida longa em 4ª: freio passa do limite", high.Between(0, LongDescentEndsAt).HottestBrakeC, c => c > fadeStartsAt, "°C");
+        Check("Descida longa em 2ª: freio-motor poupa os freios", low.Between(0, LongDescentEndsAt).HottestBrakeC, c => c < fadeStartsAt * 0.5f, "°C");
+
+        var collecting = Drive("Anda e para cheio").Between(0, SettledAt + 6 * StopAndGoPeriod);
+        Check("Anda e para cheio: velocidade entre paradas", collecting.TopSpeed, s => s > DescentSpeed - 1, "m/s");
+        Check("Anda e para cheio: freio não passa do limite", collecting.HottestBrakeC, c => c > 40 && c < fadeStartsAt, "°C");
+
+        var engineOnly = Drive("Descida em 1ª").Between(0, DescentEndsAt);
+        Check("Descida em 1ª: freio-motor não aquece os freios", engineOnly.HottestBrakeC - engineOnly.First.Wheels[0].BrakeTemperatureC, c => c < 1, "°C a mais");
+
+        var cold = Drive("Parada com freio frio").UntilStop(ColdStopAt);
+        var warm = Drive("Parada com freio quente").UntilStop(WarmStopAt);
+        var hotDrive = Drive("Parada com freio muito quente");
+        var hot = hotDrive.UntilStop(HotStopAt);
+        var cooled = hotDrive.UntilStop(CooledStopAt);
+        foreach (var (name, stop) in new[] { ("frio", cold), ("quente", warm), ("muito quente", hot), ("esfriado", cooled) })
+        {
+            Check($"Parada com freio {name}: velocidade inicial", stop.First.ForwardSpeed, s => Math.Abs(s - DescentSpeed) < 0.6f, "m/s");
+            Check($"Parada com freio {name}: velocidade no fim", stop.Last.Speed, s => s < 0.3f, "m/s");
+            Check($"Parada com freio {name}: temperatura inicial", stop.First.Wheels.Max(w => w.BrakeTemperatureC),
+                c => name is "frio" or "esfriado" ? c < fadeStartsAt * 0.7f : c > fadeStartsAt, "°C");
+        }
+        Check("Parada com freio quente: distância", warm.Drift / cold.Drift, r => r > 1.05f, "vezes a do frio");
+        Check("Parada com freio muito quente: distância", hot.Drift / warm.Drift, r => r > 1.05f, "vezes a do quente");
+        Check("Parada depois de esfriar: distância", cooled.Drift / cold.Drift, r => Math.Abs(r - 1) < 0.05f, "vezes a do frio");
+
+        var parked = hotDrive.Between(HotStopAt + 10, ResumesAt - 1);
+        Check("Freio esfriando: temperatura perdida parado", parked.First.Wheels[0].BrakeTemperatureC - parked.Last.Wheels[0].BrakeTemperatureC, c => c > 50, "°C");
+        Check("Freio esfriando: caminhão não desliza", parked.Drift * 1000, mm => mm < 5, "mm");
+    }
+
     private void CheckNothingExplodes()
     {
         foreach (var drive in _drives)
@@ -489,13 +553,13 @@ public partial class PhysicsScenarios : Node3D
 
     private TestDrive Drive(string name) => _drives.Single(d => d.Name == name);
 
-    private void Launch(string name, Transform3D place, Func<TestDrive, TruckCommands> driver, bool full = false)
+    private void Launch(string name, Transform3D place, Func<TestDrive, TruckCommands> driver, bool full = false, float endsAt = EndsAt)
     {
         var truck = TruckScene.Instantiate<Truck>();
         if (full) truck.PayloadKg = truck.Spec.PayloadCapacityKg;
         truck.Transform = place.Translated(Vector3.Up * 0.5f);
         AddChild(truck);
-        _drives.Add(new TestDrive(name, truck, driver));
+        _drives.Add(new TestDrive(name, truck, driver, endsAt));
     }
 
     private void Check(string name, float measured, Func<float, bool> isExpected, string unit)

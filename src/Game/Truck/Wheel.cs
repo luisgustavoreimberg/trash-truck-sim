@@ -16,6 +16,7 @@ public partial class Wheel : RayCast3D
     private Basis _tireMeshRest;
     private float _rollAngle;
 
+    public Brake Brake { get; } = new();
     public float Compression { get; private set; }
     public float LoadNewtons { get; private set; }
 
@@ -38,6 +39,8 @@ public partial class Wheel : RayCast3D
         var spec = truck.Spec;
         TargetPosition = Vector3.Down * (spec.SuspensionLength + spec.WheelRadius);
         ForceRaycastUpdate();
+        Brake.Cool(spec, delta);
+        brakeTorque *= Brake.Strength(spec);
 
         if (!IsColliding())
         {
@@ -45,7 +48,7 @@ public partial class Wheel : RayCast3D
             LoadNewtons = 0;
             Surface = null;
             _tire.Release();
-            Spin(spec, drive, brakeTorque, delta);
+            Spin(spec, drive, brakeTorque, rollingTorque: 0, delta);
         }
         else
         {
@@ -76,25 +79,32 @@ public partial class Wheel : RayCast3D
     private Vector2 RollOnGround(TruckSpec spec, Vector2 groundVelocity, WheelDrive drive, float brakeTorque, float delta)
     {
         var step = delta / Substeps;
-        var resistance = brakeTorque + (Surface?.RollingResistance ?? 0) * LoadNewtons * spec.WheelRadius;
+        var rollingTorque = (Surface?.RollingResistance ?? 0) * LoadNewtons * spec.WheelRadius;
         var total = Vector2.Zero;
         for (var i = 0; i < Substeps; i++)
         {
             var treadVelocity = AngularVelocity * spec.WheelRadius;
             var slip = new Vector2(0, treadVelocity) - groundVelocity;
             var force = _tire.Step(spec, Surface?.Grip ?? 0, LoadNewtons, slip, Mathf.Abs(treadVelocity), step);
-            Spin(spec, drive with { Torque = drive.Torque - force.Y * spec.WheelRadius }, resistance, step);
+            Spin(spec, drive with { Torque = drive.Torque - force.Y * spec.WheelRadius }, brakeTorque, rollingTorque, step);
             total += force;
         }
         return total / Substeps;
     }
 
-    private void Spin(TruckSpec spec, WheelDrive drive, float resistingTorque, float delta)
+    private void Spin(TruckSpec spec, WheelDrive drive, float brakeTorque, float rollingTorque, float delta)
     {
         var inertia = spec.WheelInertia + drive.Inertia;
         var free = AngularVelocity + drive.Torque / inertia * delta;
         // Resistance can stop the wheel, never turn it backwards. A stopped wheel stays exactly stopped.
-        AngularVelocity = Mathf.MoveToward(free, 0, resistingTorque / inertia * delta);
+        var resistingTorque = brakeTorque + rollingTorque;
+        var slowed = Mathf.MoveToward(free, 0, resistingTorque / inertia * delta);
+        if (brakeTorque > 0)
+        {
+            var energyLost = inertia * (free * free - slowed * slowed) / 2;
+            Brake.Absorb(spec, energyLost * brakeTorque / resistingTorque);
+        }
+        AngularVelocity = slowed;
     }
 
     private float SuspensionForce(TruckSpec spec, float closingSpeed)

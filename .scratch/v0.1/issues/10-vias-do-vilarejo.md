@@ -18,3 +18,4 @@
 - [ ] Há casas simples e uma área de descarga da usina
 - [ ] A área fora das vias é fechada por elementos visíveis
 - [ ] Cada extremidade de via está marcada como conectada ou inacabada
+- [ ] Na descida íngreme, o caminhão cheio superaquece os freios em marcha alta e não em marcha reduzida
