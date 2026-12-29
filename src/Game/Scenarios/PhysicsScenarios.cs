@@ -112,6 +112,7 @@ public partial class PhysicsScenarios : Node3D
             CheckLowSpeed();
             CheckEngine();
             CheckGearbox();
+            CheckEngineSound();
             CheckNothingExplodes();
         }
         catch (Exception e)
@@ -321,6 +322,30 @@ public partial class PhysicsScenarios : Node3D
         Check("Ré: marcha só engata quase parado", reversing.Samples.Where(s => s.Gear < 0).Max(s => s.ForwardSpeed), s => s < 1.5f, "m/s");
         Check("Ré: anda para trás", reversing.Between(15, 17).Last.ForwardSpeed, s => s < -1.5f, "m/s");
         Check("Ré: volta a andar para frente", reversing.Samples[^1].ForwardSpeed, s => s > 1, "m/s");
+    }
+
+    private void CheckEngineSound()
+    {
+        // A four-stroke engine with four cylinders fires twice per turn.
+        foreach (var (rpm, firingRate) in new[] { (900, 30f), (1800, 60f), (3000, 100f) })
+            Check($"Som a {rpm} rpm: tom", EngineAudio.Steady(rpm, load: 1).Pitch, hz => Math.Abs(hz / firingRate - 1) < 0.03f, "Hz");
+
+        var pulling = EngineAudio.Steady(1800, load: 1);
+        var coasting = EngineAudio.Steady(1800, load: 0);
+        Check("Som: acelerando contra desacelerando", pulling.Loudness / coasting.Loudness, ratio => ratio > 1.5f, "vezes mais forte");
+        Check("Som: desacelerando ainda se ouve", coasting.Loudness, l => l > 0.02f, "de volume");
+
+        var drive = Drive("Subida automática").Between(SettledAt, EndsAt);
+        var audio = EngineAudio.Of(drive.Samples);
+        var shiftAt = drive.Samples.Zip(drive.Samples.Skip(1)).First(p => p.First.Gear != p.Second.Gear).Second.Time - drive.First.Time;
+        var before = audio.Slice(shiftAt - 0.4f, shiftAt);
+        var after = audio.Slice(shiftAt + 0.6f, shiftAt + 1);
+        Check("Som: volume durante a troca de marcha", audio.Slice(shiftAt + 0.15f, shiftAt + 0.35f).Loudness / before.Loudness, ratio => ratio < 0.7f, "do volume anterior");
+        Check("Som: tom depois de subir a marcha", after.Pitch / before.Pitch, ratio => ratio < 0.75f, "do tom anterior");
+
+        var steadyBend = EngineAudio.Steady(MaxRpm * 0.95f, load: 1).SharpestBend;
+        Check("Som: sem estalos no trajeto todo", audio.SharpestBend / steadyBend, ratio => ratio < 1.3f, "da maior variação normal");
+        Check("Som: pico sem distorcer", audio.Peak, peak => peak is > 0.1f and < 1, "da escala");
     }
 
     private void CheckNothingExplodes()

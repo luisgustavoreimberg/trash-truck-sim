@@ -17,12 +17,16 @@ public sealed class Powertrain(Truck truck)
     private const float GovernorRange = 100;
 
     private readonly Wheel[] _drivenWheels = [.. truck.Wheels.Where(w => w.Drives)];
+    private readonly float _peakTorque = truck.Spec.TorqueCurve.Max(point => point.Y);
     private float _shiftTimeLeft;
 
     /// <summary>-1 in reverse, 0 in neutral, from 1 up going forward.</summary>
     public int Gear { get; private set; } = 1;
 
     public float EngineRpm { get; private set; } = truck.Spec.IdleRpm;
+
+    /// <summary>Torque the engine is making, from 0 (none, as during a gear change) to 1 (its peak).</summary>
+    public float Load { get; private set; }
 
     private TruckSpec Spec => truck.Spec;
     private float Throttle => Mathf.Clamp(truck.Commands.Throttle, 0, 1);
@@ -43,6 +47,7 @@ public sealed class Powertrain(Truck truck)
         {
             // Clutch open: the engine heads for the speed at which the new gear will take it.
             RevTowards(Mathf.Max(Spec.IdleRpm, shaftRpm), delta);
+            Load = 0;
             return default;
         }
 
@@ -51,7 +56,9 @@ public sealed class Powertrain(Truck truck)
         if (isTied) EngineRpm = shaftRpm;
         else RevTowards(slippingRpm, delta);
 
-        var torque = Throttle * FullTorqueAt(EngineRpm) * Spec.DrivetrainEfficiency;
+        var engineTorque = Throttle * FullTorqueAt(EngineRpm);
+        Load = engineTorque / _peakTorque;
+        var torque = engineTorque * Spec.DrivetrainEfficiency;
         if (isTied)
         {
             // Past the limit the governor cuts the fuel, so the engine brakes even with the throttle open.

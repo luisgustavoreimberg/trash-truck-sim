@@ -112,6 +112,7 @@ public partial class Main : Node3D
         _truck = TruckScene.Instantiate<Truck>();
         _truck.Transform = spot.GlobalTransform.Translated(Vector3.Up);
         AddChild(_truck);
+        GetNode<EngineSound>("EngineSound").Truck = _truck;
         _reverse = false;
         _manualGear = null;
         PlaceCamera(1);

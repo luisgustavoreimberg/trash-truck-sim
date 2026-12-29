@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://Main.cs" id="script"]
 [ext_resource type="PackedScene" path="res://Track/TestTrack.tscn" id="track"]
 [ext_resource type="PackedScene" path="res://Truck/Truck.tscn" id="truck"]
+[ext_resource type="Script" path="res://Truck/EngineSound.cs" id="engine_sound"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
 
@@ -26,6 +27,9 @@ environment = SubResource("environment")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-50, 35, 0)
 shadow_enabled = true
+
+[node name="EngineSound" type="AudioStreamPlayer" parent="."]
+script = ExtResource("engine_sound")
 
 [node name="Camera" type="Camera3D" parent="."]
 

@@ -46,12 +46,12 @@ public sealed class TestDrive
 public readonly record struct WheelSample(float Load, float Compression, float TreadSpeed, bool IsFront, Surface? Surface);
 
 public readonly record struct Sample(
-    float Time, Vector3 Position, Basis Basis, Vector3 Velocity, Vector3 Spin, float Steering, int Gear, float EngineRpm,
+    float Time, Vector3 Position, Basis Basis, Vector3 Velocity, Vector3 Spin, float Steering, int Gear, float EngineRpm, float EngineLoad,
     WheelSample[] Wheels)
 {
     public static Sample Of(Truck truck, float time) => new(
         time, truck.GlobalPosition, truck.GlobalBasis, truck.LinearVelocity, truck.AngularVelocity,
-        truck.Commands.Steering, truck.Powertrain.Gear, truck.Powertrain.EngineRpm,
+        truck.Commands.Steering, truck.Powertrain.Gear, truck.Powertrain.EngineRpm, truck.Powertrain.Load,
         [.. truck.Wheels.Select(w => new WheelSample(
             w.LoadNewtons, w.Compression, w.AngularVelocity * truck.Spec.WheelRadius, w.Steers, w.Surface))]);
 
