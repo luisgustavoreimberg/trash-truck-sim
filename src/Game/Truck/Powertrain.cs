@@ -29,6 +29,7 @@ public sealed class Powertrain(Truck truck)
 
     private TruckSpec Spec => truck.Spec;
     private float Throttle => Mathf.Clamp(truck.Commands.Throttle, 0, 1);
+    private float DownshiftRpm => Mathf.Lerp(Spec.DownshiftRpm.X, Spec.DownshiftRpm.Y, Throttle);
 
     public WheelDrive Step(float delta)
     {
@@ -95,7 +96,7 @@ public sealed class Powertrain(Truck truck)
     private int ChooseAutomatically()
     {
         var gear = Gear;
-        while (gear > 1 && RoadRpm(gear) < Mathf.Lerp(Spec.DownshiftRpm.X, Spec.DownshiftRpm.Y, Throttle)) gear--;
+        while (gear > 1 && RoadRpm(gear) < DownshiftRpm) gear--;
         if (gear < Gear) return gear;
 
         // With the throttle released the gear stays, so the engine brake keeps working downhill.
@@ -116,7 +117,10 @@ public sealed class Powertrain(Truck truck)
         var coasting = gravity.Dot(-truck.GlobalBasis.Z) - rollingResistance;
         var speedAfterShift = truck.ForwardSpeed + Mathf.Min(0, coasting) * Spec.ShiftTime;
 
-        var torque = Throttle * FullTorqueAt(RpmAt(speedAfterShift, gear)) * Spec.DrivetrainEfficiency;
+        var rpmAfterShift = RpmAt(speedAfterShift, gear);
+        if (rpmAfterShift <= DownshiftRpm) return false;
+
+        var torque = Throttle * FullTorqueAt(rpmAfterShift) * Spec.DrivetrainEfficiency;
         return torque * Ratio(gear) / Spec.WheelRadius / truck.Mass + coasting >= Spec.MinUpshiftAcceleration;
     }
 

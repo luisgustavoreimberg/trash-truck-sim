@@ -11,6 +11,15 @@ public partial class TruckSpec : Resource
     /// <summary>Relative to the truck origin, which sits on the ground midway between the axles.</summary>
     [Export] public Vector3 CenterOfMass { get; set; }
 
+    [ExportGroup("Payload")]
+    [Export] public float PayloadCapacityKg { get; set; }
+
+    /// <summary>Where the payload weighs, relative to the truck origin.</summary>
+    [Export] public Vector3 PayloadCenter { get; set; }
+
+    /// <summary>How fast weight comes on and off, in kg/s. All at once would make the truck jump.</summary>
+    [Export] public float PayloadChangeRate { get; set; }
+
     [ExportGroup("Suspension")]
     [Export] public float WheelRadius { get; set; }
 

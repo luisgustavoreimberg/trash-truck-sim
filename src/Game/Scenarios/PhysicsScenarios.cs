@@ -19,8 +19,11 @@ public partial class PhysicsScenarios : Node3D
     private const float SettlingTime = 5;
     private const float DescentEndsAt = 16;
     private const float EndsAt = 22;
-    private static readonly int[] PartialThrottles = [50, 75];
-    private const float RampTop = 4.3f;
+    private static readonly int[] PartialThrottles = [40, 50, 60, 75, 90];
+    private const float LoadedAt = 5;
+    private const float UnloadedAt = 13;
+    /// <summary>A little below the 4.4 m of the ramp, as a full truck sits lower on its springs.</summary>
+    private const float RampTop = 4.25f;
 
     /// <summary>The fastest both trucks reach before the maneuver, as the one on dirt takes longer.</summary>
     private const float BrakingEntrySpeed = 12;
@@ -77,6 +80,8 @@ public partial class PhysicsScenarios : Node3D
         Launch("Subida automática", Pad("Hill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: 1));
         foreach (var percent in PartialThrottles)
             Launch($"Subida automática a {percent}%", Pad("Hill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: percent / 100f));
+        foreach (var percent in PartialThrottles)
+            Launch($"Subida automática cheio a {percent}%", Pad("Hill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: percent / 100f), full: true);
         Launch("Subida automática na terra", Pad("DirtHill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: 1));
         Launch("Descida automática", HillTop, d => new(Brake: d.Time < SettledAt || d.Time > DescentEndsAt ? 1 : 0));
         Launch("Descida em 1ª acelerando", HillTop, d => d.Time < SettledAt || d.Time > DescentEndsAt
@@ -88,6 +93,24 @@ public partial class PhysicsScenarios : Node3D
         Launch("Redução brusca", Pad("AsphaltPad"), d => d.Time < ManeuverAt
             ? new(d.ThrottleFor(BrakingEntrySpeed), ManualGear: d.Time < 4 ? 1 : d.Time < 7 ? 2 : 3)
             : new(ManualGear: 1));
+        Launch("Cheio no plano", Spot("Flat"), _ => new(Brake: 1), full: true);
+        Launch("Cheio na rampa", Spot("Ramp"), _ => new(Brake: 1), full: true);
+        Launch("Carga e descarga", Spot("Flat"), d =>
+        {
+            d.Truck.PayloadKg = d.Time is > LoadedAt and < UnloadedAt ? d.Truck.Spec.PayloadCapacityKg : 0;
+            return new(Brake: 1);
+        });
+        Launch("Asfalto cheio", Pad("AsphaltPad"), d => BrakeAtManeuver(d, 1), full: true);
+        Launch("Subida em 1ª cheio", Spot("Ramp"), d => ClimbRamp(d, gear: 1), full: true);
+        Launch("Subida automática cheio", Pad("Hill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: 1), full: true);
+        Launch("Velocidade constante cheio", Pad("AsphaltPad"), d => new(d.ThrottleFor(5)), full: true);
+        Launch("Curva sustentada cheio", Pad("AsphaltPad"), d => new(
+            d.ThrottleFor(ExcessiveCurveSpeed), Steering: d.Time < ManeuverAt ? 0 : 0.35f), full: true);
+        Launch("Volante no limite cheio", Pad("AsphaltPad"), d => d.Time < ManeuverAt
+            ? new(d.ThrottleFor(ExcessiveCurveSpeed)) : new(Steering: 1), full: true);
+        Launch("Desvio brusco cheio", Pad("AsphaltPad"), d => new(
+            d.ThrottleFor(ExcessiveCurveSpeed), Steering: d.Time < ManeuverAt ? 0 : d.Time < ManeuverAt + 1.2f ? 0.35f : -0.35f), full: true);
+
         Launch("Ré", Pad("AsphaltPad"), d => d.Time < ReleasedAt
             ? new(d.ThrottleFor(5))
             : d.Time < 17 ? new(Throttle: d.Truck.ForwardSpeed > -2 ? 0.5f : 0, Brake: d.Truck.ForwardSpeed > 0.5f ? 0.5f : 0, Reverse: true)
@@ -113,6 +136,7 @@ public partial class PhysicsScenarios : Node3D
             CheckEngine();
             CheckGearbox();
             CheckEngineSound();
+            CheckPayload();
             CheckNothingExplodes();
         }
         catch (Exception e)
@@ -292,7 +316,7 @@ public partial class PhysicsScenarios : Node3D
 
     private void CheckGearbox()
     {
-        foreach (var name in PartialThrottles.Select(p => $"Subida automática a {p}%").Append("Subida automática na terra"))
+        foreach (var name in PartialThrottles.SelectMany(p => new[] { $"Subida automática a {p}%", $"Subida automática cheio a {p}%" }).Append("Subida automática na terra"))
             Check($"{name}: reduções", Drive(name).Between(SettledAt, EndsAt).Shifts.Count(s => s.To < s.From), count => count == 0, "trocas");
         foreach (var name in new[] { "Descida automática", "Descida em 1ª acelerando" })
             Check($"{name}: rotação máxima", Drive(name).Between(SettledAt, DescentEndsAt).Samples.Max(s => s.EngineRpm), rpm => rpm <= MaxRpm * 1.05f, "rpm");
@@ -356,6 +380,46 @@ public partial class PhysicsScenarios : Node3D
         Check("Som: pico sem distorcer", audio.Peak, peak => peak is > 0.1f and < 1, "da escala");
     }
 
+    private void CheckPayload()
+    {
+        var empty = Drive("Flat").Between(SettledAt, EndsAt).Last;
+        var full = Drive("Cheio no plano").Between(SettledAt, EndsAt);
+        var ratio = full.Last.Wheels.Sum(w => w.Load) / empty.Wheels.Sum(w => w.Load);
+        var spec = Drive("Flat").Truck.Spec;
+        Check("Cheio: peso sobre as rodas", ratio / ((spec.MassKg + spec.PayloadCapacityKg) / spec.MassKg), r => Math.Abs(r - 1) < 0.02f, "do esperado");
+        Check("Cheio: suspensão cede a mais", full.Last.Wheels.Average(w => w.Compression) - empty.Wheels.Average(w => w.Compression), m => m > 0.05f, "m");
+        Check("Cheio: traseira cede mais que a frente", full.Last.RearSag, sag => sag > 0.02f, "m a mais atrás");
+        foreach (var name in new[] { "Cheio no plano", "Cheio na rampa" })
+        {
+            // The same dampers take longer to calm a heavier truck after the drop.
+            var parked = Drive(name).Between(SettledAt + 2, EndsAt);
+            Check($"{name}: não desliza", parked.Drift * 1000, mm => mm < 1, "mm");
+            Check($"{name}: não treme", parked.WheelTravelRange, range => range < 0.001f, "m de curso das rodas");
+        }
+
+        var change = Drive("Carga e descarga").Between(LoadedAt - 1, EndsAt);
+        var loaded = Drive("Carga e descarga").Between(UnloadedAt - 1, UnloadedAt).Last;
+        Check("Carga e descarga: baixa ao carregar", change.First.Position.Y - loaded.Position.Y, m => m > 0.05f, "m");
+        Check("Carga e descarga: volta à altura vazia", Math.Abs(change.Last.Position.Y - change.First.Position.Y) * 1000, mm => mm < 2, "mm de diferença");
+        Check("Carga e descarga: não salta", change.Samples.Max(s => Math.Abs(s.Velocity.Y)), v => v < 0.35f, "m/s na vertical");
+        Check("Carga e descarga: rodas no chão", change.Samples.Min(s => s.Wheels.Min(w => w.Load)) / change.First.Wheels.Min(w => w.Load), r => r > 0.8f, "da carga parada vazia");
+        Check("Carga e descarga: não sai do lugar", change.Drift * 1000, mm => mm < 20, "mm");
+
+        var emptyStop = Drive("Asfalto").UntilStop(ManeuverAt);
+        var fullStop = Drive("Asfalto cheio").UntilStop(ManeuverAt);
+        Check("Asfalto cheio: diferença de velocidade", fullStop.First.Speed - emptyStop.First.Speed, d => Math.Abs(d) < 0.1f, "m/s");
+        Check("Asfalto cheio: distância de frenagem", fullStop.Drift / emptyStop.Drift, r => r > 1.1f, "vezes a do vazio");
+
+        var climb = Drive("Subida em 1ª cheio").Between(SettledAt, EndsAt);
+        Check("Subida em 1ª cheio: chega ao topo da rampa", climb.Samples.Max(s => s.Position.Y), y => y > RampTop, "m de altura");
+        var hill = Drive("Subida automática cheio").Between(SettledAt, EndsAt);
+        Check("Subida automática cheio: velocidade contra vazio", hill.Last.ForwardSpeed / Drive("Subida automática").Between(SettledAt, EndsAt).Last.ForwardSpeed, r => r is > 0.2f and < 0.9f, "vezes");
+        Check("Subida automática cheio: reduções", hill.Shifts.Count(s => s.To < s.From), count => count == 0, "trocas");
+
+        var steady = Drive("Velocidade constante cheio").Between(ManeuverAt, EndsAt);
+        Check("Velocidade constante cheio: vibração das rodas", steady.TreadFlutter, v => v < 0.02f, "m/s entre quadros");
+    }
+
     private void CheckNothingExplodes()
     {
         foreach (var drive in _drives)
@@ -366,7 +430,8 @@ public partial class PhysicsScenarios : Node3D
             Check($"{drive.Name}: rotação máxima", all.TopSpin, s => s < 2.5f, "rad/s");
         }
 
-        foreach (var name in new[] { "Volante no limite", "Curva sustentada", "Desvio brusco", "Curva excessiva", "Curva freando" })
+        foreach (var name in new[] { "Volante no limite", "Curva sustentada", "Desvio brusco", "Curva excessiva", "Curva freando",
+            "Curva sustentada cheio", "Volante no limite cheio", "Desvio brusco cheio" })
         {
             Check($"{name}: velocidade alcançada", Drive(name).Between(1, EndsAt).TopSpeed, s => s > CornerEntrySpeed - 0.5f, "m/s");
             var tilt = Drive(name).Between(1, EndsAt).MaxTiltDegreesFrom(Vector3.Up);
@@ -405,9 +470,10 @@ public partial class PhysicsScenarios : Node3D
 
     private TestDrive Drive(string name) => _drives.Single(d => d.Name == name);
 
-    private void Launch(string name, Transform3D place, Func<TestDrive, TruckCommands> driver)
+    private void Launch(string name, Transform3D place, Func<TestDrive, TruckCommands> driver, bool full = false)
     {
         var truck = TruckScene.Instantiate<Truck>();
+        if (full) truck.PayloadKg = truck.Spec.PayloadCapacityKg;
         truck.Transform = place.Translated(Vector3.Up * 0.5f);
         AddChild(truck);
         _drives.Add(new TestDrive(name, truck, driver));

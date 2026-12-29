@@ -58,6 +58,10 @@ _Avoid_: Caçamba, lixeira
 Recipiente deixado em uma obra e içado pelo caminhão.
 _Avoid_: Caçamba (sem complemento), contêiner
 
+**Carga** (`Payload`):
+Resíduos que o caminhão leva em um dado momento. Muda seu peso e seu equilíbrio.
+_Avoid_: Lixo a bordo, volume
+
 **Compactador** (`Compactor`):
 Compartimento de carga do caminhão de lixo, onde os resíduos são prensados.
 _Avoid_: Caçamba, baú

@@ -23,6 +23,7 @@ public partial class Main : Node3D
 
     private Truck? _truck;
     private bool _reverse;
+    private bool _isFull;
     private int? _manualGear;
     private Camera3D _camera = null!;
     private Label _readout = null!;
@@ -41,7 +42,7 @@ public partial class Main : Node3D
     public override void _UnhandledKeyInput(InputEvent @event)
     {
         if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
-        ChangeGear(key.Keycode);
+        SwitchControls(key.Keycode);
         var spot = key.Keycode switch
         {
             Key.Key1 => "Flat",
@@ -53,12 +54,13 @@ public partial class Main : Node3D
         if (spot is not null) DropTruckAt(spot);
     }
 
-    private void ChangeGear(Key key)
+    private void SwitchControls(Key key)
     {
         var engaged = Mathf.Max(1, _truck!.Powertrain.Gear);
         var highest = _truck.Spec.GearRatios.Length;
         switch (key)
         {
+            case Key.C: _isFull = !_isFull; break;
             case Key.R: _reverse = !_reverse; break;
             case Key.M: _manualGear = _manualGear is null ? engaged : null; break;
             case Key.E when _manualGear < highest: _manualGear++; break;
@@ -69,6 +71,7 @@ public partial class Main : Node3D
     public override void _PhysicsProcess(double delta)
     {
         var truck = _truck!;
+        truck.PayloadKg = _isFull ? truck.Spec.PayloadCapacityKg : 0;
         var steering = Pressed(Key.D, Key.Right) - Pressed(Key.A, Key.Left);
         truck.Commands = new(
             Throttle: Pressed(Key.W, Key.Up),
@@ -88,9 +91,11 @@ public partial class Main : Node3D
             + $"{KmPerHour(w.AngularVelocity * truck.Spec.WheelRadius)} km/h, {GroundLabel(w)}");
         _readout.Text = "Dirigir: W/S ou setas aceleram e freiam, A/D ou setas viram\n"
             + "Câmbio: R liga e desliga a ré, M alterna automático e manual, Q/E reduzem e sobem a marcha\n"
+            + "Carga: C alterna entre vazio e cheio\n"
             + "Soltar o caminhão: 1 plano   2 curva   3 rampa   4 terra\n\n"
             + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h   Marcha: {GearLabel(truck.Powertrain.Gear)}   "
-            + $"Câmbio: {(_manualGear is null ? "automático" : "manual")}   Motor: {truck.Powertrain.EngineRpm:0} rpm\n\n"
+            + $"Câmbio: {(_manualGear is null ? "automático" : "manual")}   Motor: {truck.Powertrain.EngineRpm:0} rpm   "
+            + $"Peso: {truck.Mass:0} kg\n\n"
             + "Compressão, carga, velocidade da banda e piso por roda\n" + string.Join("\n", wheels);
     }
 
@@ -111,6 +116,7 @@ public partial class Main : Node3D
         var spot = GetNode<Marker3D>($"TestTrack/Spots/{spotName}");
         _truck = TruckScene.Instantiate<Truck>();
         _truck.Transform = spot.GlobalTransform.Translated(Vector3.Up);
+        _truck.PayloadKg = _isFull ? _truck.Spec.PayloadCapacityKg : 0;
         AddChild(_truck);
         GetNode<EngineSound>("EngineSound").Truck = _truck;
         _reverse = false;

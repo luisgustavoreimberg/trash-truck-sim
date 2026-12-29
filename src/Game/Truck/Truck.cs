@@ -6,6 +6,8 @@ namespace TrashTruck.Game;
 
 public partial class Truck : RigidBody3D
 {
+    private float _carriedKg;
+
     [Export] public TruckSpec Spec { get; set; } = null!;
 
     public IReadOnlyList<Wheel> Wheels { get; private set; } = [];
@@ -14,14 +16,16 @@ public partial class Truck : RigidBody3D
     /// <summary>Stay in effect until replaced. Players and tests drive only through here.</summary>
     public TruckCommands Commands { get; set; }
 
+    /// <summary>Weight the truck is to carry. The truck takes it on, or lets it go, over a moment.</summary>
+    public float PayloadKg { get; set; }
+
     /// <summary>In m/s, negative when moving backwards.</summary>
     public float ForwardSpeed => -LinearVelocity.Dot(GlobalBasis.Z);
 
     public override void _Ready()
     {
-        Mass = Spec.MassKg;
         CenterOfMassMode = CenterOfMassModeEnum.Custom;
-        CenterOfMass = Spec.CenterOfMass;
+        Carry(PayloadKg);
         Wheels = GetChildren().OfType<Wheel>().ToList();
         Powertrain = new Powertrain(this);
     }
@@ -31,6 +35,9 @@ public partial class Truck : RigidBody3D
         var steerAngle = Mathf.Clamp(Commands.Steering, -1, 1) * Mathf.DegToRad(Spec.MaxSteerAngleDegrees);
         var brake = Mathf.Clamp(Commands.Brake, 0, 1);
         var drive = Powertrain.Step((float)delta);
+
+        if (_carriedKg != PayloadKg)
+            Carry(Mathf.MoveToward(_carriedKg, PayloadKg, Spec.PayloadChangeRate * (float)delta));
 
         foreach (var wheel in Wheels)
         {
@@ -42,6 +49,13 @@ public partial class Truck : RigidBody3D
                 brakeTorque,
                 (float)delta);
         }
+    }
+
+    private void Carry(float payloadKg)
+    {
+        _carriedKg = payloadKg;
+        Mass = Spec.MassKg + payloadKg;
+        CenterOfMass = (Spec.CenterOfMass * Spec.MassKg + Spec.PayloadCenter * payloadKg) / Mass;
     }
 
     public Vector3 VelocityAt(Vector3 globalPoint) =>
