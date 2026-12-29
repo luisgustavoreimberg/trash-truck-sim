@@ -1,0 +1,11 @@
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+.vs/
+
+# Godot
+.godot/
+*.translation
+export_credentials.cfg
