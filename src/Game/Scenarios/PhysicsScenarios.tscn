@@ -40,18 +40,6 @@ size = Vector3(20, 1, 20)
 [node name="Start" type="Marker3D" parent="UnmarkedPad"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 
-[node name="Hill" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.992877, -0.119145, 0, 0.119145, 0.992877, 700, 25, 0)
-use_collision = true
-size = Vector3(40, 1, 400)
-metadata/surface = ExtResource("asphalt")
-
-[node name="Start" type="Marker3D" parent="Hill"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 190)
-
-[node name="Top" type="Marker3D" parent="Hill"]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.5, -190)
-
 [node name="DirtHill" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.995703, -0.0926, 0, 0.0926, 0.995703, 800, 25, 0)
 use_collision = true

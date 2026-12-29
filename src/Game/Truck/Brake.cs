@@ -3,8 +3,8 @@ using Godot;
 namespace TrashTruck.Game;
 
 /// <summary>
-/// Brake of one wheel. It heats with the energy it takes out of the wheel, so neither the engine brake nor a
-/// stopped or locked wheel warms it up.
+/// Brake of one wheel. It heats with the energy it takes out of the wheel, so the engine brake does not warm it
+/// up, and a stopped or locked wheel hardly does.
 /// </summary>
 public sealed class Brake
 {

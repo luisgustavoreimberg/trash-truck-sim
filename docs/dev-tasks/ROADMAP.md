@@ -2,7 +2,7 @@
 
 Todas as versões do jogo, do protótipo ao lançamento. Este arquivo mostra versões, pontos e progresso. Os detalhes de cada tarefa ficam na spec e nos tickets da versão. Os termos seguem o [glossário](../../GLOSSARY.md).
 
-**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 a T04, T06 e T20 concluídas. Próximo passo: T05 ou T08 (T13 pode andar em paralelo).
+**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 a T06 e T20 concluídas. Próximo passo: T07 ou T08 (T13 pode andar em paralelo).
 
 | Versão | Entrega | Situação |
 |---|---|---|
@@ -84,9 +84,9 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
 - [x] [**T04 · Motor e transmissão**](../../.scratch/v0.1/issues/04-motor-e-transmissao.md) · 5 pontos · depende de: T03
   - [x] (3) Curva de torque, marchas, ré e freio-motor
   - [x] (2) Câmbio automático e manual
-- [ ] [**T05 · Freios com aquecimento**](../../.scratch/v0.1/issues/05-freios-com-aquecimento.md) · 3 pontos · depende de: T03
-  - [ ] (2) Temperatura que sobe com o uso e esfria com o tempo
-  - [ ] (1) Perda de frenagem com o freio quente
+- [x] [**T05 · Freios com aquecimento**](../../.scratch/v0.1/issues/05-freios-com-aquecimento.md) · 3 pontos · depende de: T03
+  - [x] (2) Temperatura que sobe com o uso e esfria com o tempo
+  - [x] (1) Perda de frenagem com o freio quente
 - [x] [**T06 · Peso variável**](../../.scratch/v0.1/issues/06-peso-variavel.md) · 3 pontos · depende de: T02
   - [x] (2) Massa e centro de gravidade mudam com a carga
   - [x] (1) Controle de depuração para alternar entre vazio e cheio

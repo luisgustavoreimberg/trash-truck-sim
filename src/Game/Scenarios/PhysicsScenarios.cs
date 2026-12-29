@@ -28,6 +28,7 @@ public partial class PhysicsScenarios : Node3D
     private const float ResumesAt = 100;
     private const float CooledStopAt = 110;
     private const float StopAndGoPeriod = 14;
+    private const float StopAndGoEndsAt = SettledAt + 6 * StopAndGoPeriod;
     private const float LoadedAt = 5;
     private const float UnloadedAt = 13;
     /// <summary>A little below the 4.4 m of the ramp, as a full truck sits lower on its springs.</summary>
@@ -80,11 +81,11 @@ public partial class PhysicsScenarios : Node3D
 
         Launch("Subida em 1ª", Spot("Ramp"), d => ClimbRamp(d, gear: 1));
         Launch("Subida em 4ª", Spot("Ramp"), d => ClimbRamp(d, gear: 4));
-        Launch("Subida automática", Pad("Hill"), d => ClimbHill(d, throttle: 1));
+        Launch("Subida automática", HillStart, d => ClimbHill(d, throttle: 1));
         foreach (var percent in PartialThrottles)
-            Launch($"Subida automática a {percent}%", Pad("Hill"), d => ClimbHill(d, percent / 100f));
+            Launch($"Subida automática a {percent}%", HillStart, d => ClimbHill(d, percent / 100f));
         foreach (var percent in PartialThrottles)
-            Launch($"Subida automática cheio a {percent}%", Pad("Hill"), d => ClimbHill(d, percent / 100f), full: true);
+            Launch($"Subida automática cheio a {percent}%", HillStart, d => ClimbHill(d, percent / 100f), full: true);
         Launch("Subida automática na terra", Pad("DirtHill"), d => ClimbHill(d, throttle: 1));
         Launch("Descida automática", HillTop, d => new(Brake: d.Time < SettledAt || d.Time > DescentEndsAt ? 1 : 0));
         Launch("Descida em 1ª acelerando", HillTop, d => d.Time < SettledAt || d.Time > DescentEndsAt
@@ -105,7 +106,7 @@ public partial class PhysicsScenarios : Node3D
         });
         Launch("Asfalto cheio", Pad("AsphaltPad"), d => BrakeAtManeuver(d, 1), full: true);
         Launch("Subida em 1ª cheio", Spot("Ramp"), d => ClimbRamp(d, gear: 1), full: true);
-        Launch("Subida automática cheio", Pad("Hill"), d => ClimbHill(d, throttle: 1), full: true);
+        Launch("Subida automática cheio", HillStart, d => ClimbHill(d, throttle: 1), full: true);
         Launch("Velocidade constante cheio", Pad("AsphaltPad"), d => new(d.ThrottleFor(5)), full: true);
         Launch("Curva sustentada cheio", Pad("AsphaltPad"), HeldCurve, full: true);
         Launch("Volante no limite cheio", Pad("AsphaltPad"), FullLock, full: true);
@@ -116,7 +117,7 @@ public partial class PhysicsScenarios : Node3D
         // Collecting on a flat street: up to speed and back to a stop, over and over, with a full truck.
         Launch("Anda e para cheio", Pad("AsphaltPad"), d => d.Time < SettledAt || (d.Time - SettledAt) % StopAndGoPeriod > StopAndGoPeriod / 2
             ? new(Brake: 0.6f)
-            : new(d.ThrottleFor(DescentSpeed)), full: true, endsAt: SettledAt + 6 * StopAndGoPeriod);
+            : new(d.ThrottleFor(DescentSpeed)), full: true, endsAt: StopAndGoEndsAt);
         Launch("Parada com freio frio", HillTop, d => StopOnDescent(d, ColdStopAt), full: true, endsAt: ColdStopAt + 8);
         Launch("Parada com freio quente", HillTop, d => StopOnDescent(d, WarmStopAt), full: true, endsAt: WarmStopAt + 8);
         Launch("Parada com freio muito quente", HillTop, d => d.Time < ResumesAt
@@ -209,7 +210,7 @@ public partial class PhysicsScenarios : Node3D
 
     private void CheckGround()
     {
-        foreach (var (spot, surface) in new[] { ("Flat", Asphalt), ("Curve", Asphalt), ("Ramp", Asphalt), ("Dirt", Dirt) }) CheckStaysOn(spot, surface);
+        foreach (var (spot, surface) in new[] { ("Flat", Asphalt), ("Curve", Asphalt), ("Ramp", Asphalt), ("Descent", Asphalt), ("Dirt", Dirt) }) CheckStaysOn(spot, surface);
         var unmarked = GetNode("TestTrack").GetChildren().OfType<CsgShape3D>()
             .Count(ground => ground.UseCollision && Surface.Of(ground) is null);
         Check("Pista: pisos sem tipo definido", unmarked, count => count == 0, "pisos");
@@ -474,7 +475,7 @@ public partial class PhysicsScenarios : Node3D
         Check("Descida longa em 4ª: freio passa do limite", high.Between(0, LongDescentEndsAt).HottestBrakeC, c => c > fadeStartsAt, "°C");
         Check("Descida longa em 2ª: freio-motor poupa os freios", low.Between(0, LongDescentEndsAt).HottestBrakeC, c => c < fadeStartsAt * 0.5f, "°C");
 
-        var collecting = Drive("Anda e para cheio").Between(0, SettledAt + 6 * StopAndGoPeriod);
+        var collecting = Drive("Anda e para cheio").Between(0, StopAndGoEndsAt);
         Check("Anda e para cheio: velocidade entre paradas", collecting.TopSpeed, s => s > DescentSpeed - 1, "m/s");
         Check("Anda e para cheio: freio não passa do limite", collecting.HottestBrakeC, c => c > 40 && c < fadeStartsAt, "°C");
 
@@ -486,12 +487,12 @@ public partial class PhysicsScenarios : Node3D
         var hotDrive = Drive("Parada com freio muito quente");
         var hot = hotDrive.UntilStop(HotStopAt);
         var cooled = hotDrive.UntilStop(CooledStopAt);
-        foreach (var (name, stop) in new[] { ("frio", cold), ("quente", warm), ("muito quente", hot), ("esfriado", cooled) })
+        foreach (var (name, stop, isHot) in new[] { ("frio", cold, false), ("quente", warm, true), ("muito quente", hot, true), ("esfriado", cooled, false) })
         {
             Check($"Parada com freio {name}: velocidade inicial", stop.First.ForwardSpeed, s => Math.Abs(s - DescentSpeed) < 0.6f, "m/s");
             Check($"Parada com freio {name}: velocidade no fim", stop.Last.Speed, s => s < 0.3f, "m/s");
             Check($"Parada com freio {name}: temperatura inicial", stop.First.Wheels.Max(w => w.BrakeTemperatureC),
-                c => name is "frio" or "esfriado" ? c < fadeStartsAt * 0.7f : c > fadeStartsAt, "°C");
+                c => isHot ? c > fadeStartsAt : c < fadeStartsAt * 0.7f, "°C");
         }
         Check("Parada com freio quente: distância", warm.Drift / cold.Drift, r => r > 1.05f, "vezes a do frio");
         Check("Parada com freio muito quente: distância", hot.Drift / warm.Drift, r => r > 1.05f, "vezes a do quente");
@@ -547,7 +548,9 @@ public partial class PhysicsScenarios : Node3D
     /// <summary>Far end of the straight, so the truck has road to gain speed before the curve.</summary>
     private Transform3D StraightStart => Spot("Flat").Translated(Vector3.Back * 15);
 
-    private Transform3D HillTop => GetNode<Marker3D>("Hill/Top").GlobalTransform;
+    private Transform3D HillStart => GetNode<Marker3D>("TestTrack/Hill/Start").GlobalTransform;
+
+    private Transform3D HillTop => Spot("Descent");
 
     private Transform3D Pad(string name) => GetNode<Marker3D>($"{name}/Start").GlobalTransform;
 

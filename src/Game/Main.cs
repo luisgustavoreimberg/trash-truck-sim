@@ -21,6 +21,12 @@ public partial class Main : Node3D
     /// <summary>Provisional until T08: how fast the keys turn the steering, in full turns to one side per second.</summary>
     private const float SteeringRate = 2;
 
+    /// <summary>
+    /// Provisional until T08: time for the key to press the brake all the way, in s. All at once would lock the
+    /// wheels at every touch, and locked wheels neither steer nor heat the brakes.
+    /// </summary>
+    private const float BrakePressTime = 1;
+
     private Truck? _truck;
     private bool _reverse;
     private bool _isFull;
@@ -49,6 +55,7 @@ public partial class Main : Node3D
             Key.Key2 => "Curve",
             Key.Key3 => "Ramp",
             Key.Key4 => "Dirt",
+            Key.Key5 => "Descent",
             _ => null,
         };
         if (spot is not null) DropTruckAt(spot);
@@ -75,7 +82,7 @@ public partial class Main : Node3D
         var steering = Pressed(Key.D, Key.Right) - Pressed(Key.A, Key.Left);
         truck.Commands = new(
             Throttle: Pressed(Key.W, Key.Up),
-            Brake: Pressed(Key.S, Key.Down),
+            Brake: Pressed(Key.S, Key.Down) * Mathf.Min(1, truck.Commands.Brake + (float)delta / BrakePressTime),
             Steering: Mathf.MoveToward(truck.Commands.Steering, steering, SteeringRate * (float)delta),
             Reverse: _reverse,
             ManualGear: _manualGear);
@@ -93,7 +100,7 @@ public partial class Main : Node3D
         _readout.Text = "Dirigir: W/S ou setas aceleram e freiam, A/D ou setas viram\n"
             + "Câmbio: R liga e desliga a ré, M alterna automático e manual, Q/E reduzem e sobem a marcha\n"
             + "Carga: C alterna entre vazio e cheio\n"
-            + "Soltar o caminhão: 1 plano   2 curva   3 rampa   4 terra\n\n"
+            + "Soltar o caminhão: 1 plano   2 curva   3 rampa   4 terra   5 descida longa\n\n"
             + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h   Marcha: {GearLabel(truck.Powertrain.Gear)}   "
             + $"Câmbio: {(_manualGear is null ? "automático" : "manual")}   Motor: {truck.Powertrain.EngineRpm:0} rpm   "
             + $"Peso: {truck.Mass:0} kg\n"

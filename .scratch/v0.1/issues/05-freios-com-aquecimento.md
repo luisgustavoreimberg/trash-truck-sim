@@ -4,7 +4,7 @@
 
 **Blocked by:** [03: Pneus e aderência](03-pneus-e-aderencia.md)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Tarefa no roadmap:** T05 · 3 pontos · Sessão principal
 
@@ -12,8 +12,8 @@
 
 ## Critérios de aceite
 
-- [ ] A temperatura sobe com o esforço de frenagem e cai com o tempo
-- [ ] Acima do limite, a força de frenagem diminui progressivamente
-- [ ] Ao esfriar, a frenagem se recupera por completo
-- [ ] O freio-motor não aquece os freios
-- [ ] A temperatura pode ser lida pelo jogo e pelos testes
+- [x] A temperatura sobe com o esforço de frenagem e cai com o tempo
+- [x] Acima do limite, a força de frenagem diminui progressivamente
+- [x] Ao esfriar, a frenagem se recupera por completo
+- [x] O freio-motor não aquece os freios
+- [x] A temperatura pode ser lida pelo jogo e pelos testes

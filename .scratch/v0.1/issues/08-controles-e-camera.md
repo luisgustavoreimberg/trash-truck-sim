@@ -18,3 +18,4 @@
 - [ ] A troca entre teclado e controle dispensa reiniciar o jogo
 - [ ] A câmera externa não atravessa o cenário
 - [ ] A câmera da cabine permite enxergar a via
+- [ ] Pelo teclado, segurar a velocidade com toques no freio aquece os freios em uma descida longa, em vez de só travar as rodas
