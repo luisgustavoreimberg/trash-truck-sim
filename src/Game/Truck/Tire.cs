@@ -41,7 +41,9 @@ public sealed class Tire
         var slidingGrip = peakGrip * spec.SlidingGripRatio;
         var currentGrip = slidingGrip + (peakGrip - slidingGrip) / (1 + slidingSpeed / spec.SlidingGripSpeed);
 
-        var demand = (held + stretchRate * spec.TreadDampingTime) * stiffness;
+        // Rolling already renews the tread faster than it could rock, so the damping fades with speed.
+        var dampingTime = spec.TreadDampingTime / (1 + treadSpeed * spec.TreadDampingTime / spec.RelaxationLength);
+        var demand = (held + stretchRate * dampingTime) * stiffness;
         return demand.Normalized() * currentGrip * load * GripShare(demand.Length() / peakGrip);
     }
 
@@ -55,7 +57,7 @@ public sealed class Tire
         return x - x * x / 3 + x * x * x / 27;
     }
 
-    /// <summary>A heavily loaded tire grips proportionally less.</summary>
+    /// <summary>A heavily loaded tire grips proportionally less, though never less in total.</summary>
     private static float LoadFactor(TruckSpec spec, float load) =>
-        Mathf.Clamp(1 - spec.LoadSensitivity * (load / spec.NominalTireLoad - 1), 0.5f, 1.2f);
+        Mathf.Min(1.2f, Mathf.Pow(load / spec.NominalTireLoad, -spec.LoadSensitivity));
 }

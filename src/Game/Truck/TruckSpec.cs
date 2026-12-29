@@ -54,8 +54,8 @@ public partial class TruckSpec : Resource
     [Export] public float NominalTireLoad { get; set; }
 
     /// <summary>
-    /// Fraction of grip lost each time the load grows by one nominal load. It wears down the outer tires in a
-    /// curve, which is what makes a tall truck slide instead of rolling over.
+    /// How much proportional grip a loaded tire loses, from 0 (none) to 1 (total grip no longer grows with load).
+    /// It weakens the outer tires in a curve, which is what makes a tall truck slide instead of rolling over.
     /// </summary>
     [Export] public float LoadSensitivity { get; set; }
 
@@ -66,10 +66,50 @@ public partial class TruckSpec : Resource
     /// <summary>Per rear wheel at full brake, in N·m.</summary>
     [Export] public float RearBrakeTorque { get; set; }
 
-    [ExportGroup("Provisional drive")]
-    /// <summary>Per driven wheel at full throttle, in N·m. Provisional until T04.</summary>
-    [Export] public float WheelDriveTorque { get; set; }
+    [ExportGroup("Engine")]
+    /// <summary>Full throttle torque in N·m (y) by engine speed in rpm (x), in ascending order.</summary>
+    [Export] public Vector2[] TorqueCurve { get; set; } = [];
 
-    /// <summary>Per driven wheel, in W. Limits the torque at speed. Provisional until T04.</summary>
-    [Export] public float WheelDrivePower { get; set; }
+    [Export] public float IdleRpm { get; set; }
+
+    /// <summary>The governor cuts the torque to zero here.</summary>
+    [Export] public float MaxRpm { get; set; }
+
+    /// <summary>Braking torque at the maximum engine speed with the throttle released, in N·m. Fades to zero at idle.</summary>
+    [Export] public float EngineBrakeTorque { get; set; }
+
+    /// <summary>In kg·m². The wheels carry it along, multiplied by the gear ratio squared.</summary>
+    [Export] public float EngineInertia { get; set; }
+
+    /// <summary>How fast the engine changes speed when it is not tied to the wheels, in rpm/s.</summary>
+    [Export] public float FreeRevRate { get; set; }
+
+    [ExportGroup("Gearbox")]
+    /// <summary>Forward gears from 1st up, without the final drive.</summary>
+    [Export] public float[] GearRatios { get; set; } = [];
+
+    [Export] public float ReverseRatio { get; set; }
+    [Export] public float FinalDriveRatio { get; set; }
+
+    /// <summary>Fraction of the engine torque that reaches the wheels.</summary>
+    [Export] public float DrivetrainEfficiency { get; set; }
+
+    /// <summary>Engine speed the clutch slips at when pulling away at full throttle.</summary>
+    [Export] public float LaunchRpm { get; set; }
+
+    /// <summary>Time without drive during a gear change, in s.</summary>
+    [Export] public float ShiftTime { get; set; }
+
+    /// <summary>Fastest the truck may still be moving the other way when reverse or 1st engages, in m/s.</summary>
+    [Export] public float DirectionChangeSpeed { get; set; }
+
+    [ExportGroup("Automatic shifting")]
+    /// <summary>Engine speeds to shift up at, with light (x) and full (y) throttle.</summary>
+    [Export] public Vector2 UpshiftRpm { get; set; }
+
+    /// <summary>Engine speeds to shift down at, with light (x) and full (y) throttle.</summary>
+    [Export] public Vector2 DownshiftRpm { get; set; }
+
+    /// <summary>Acceleration the next gear must still offer on the current slope, in m/s². Prevents hunting uphill.</summary>
+    [Export] public float MinUpshiftAcceleration { get; set; }
 }

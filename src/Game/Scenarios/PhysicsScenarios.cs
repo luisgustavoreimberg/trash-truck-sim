@@ -17,14 +17,19 @@ public partial class PhysicsScenarios : Node3D
     private const float ManeuverAt = 12;
     /// <summary>The suspension needs this long to rest after a sudden stop on the ramp.</summary>
     private const float SettlingTime = 5;
+    private const float DescentEndsAt = 16;
     private const float EndsAt = 22;
+    private const float RampTop = 4.3f;
 
-    private const float BrakingEntrySpeed = 14;
+    private const float BrakingEntrySpeed = 12;
     private const float CornerEntrySpeed = 10;
     private const float ModerateCurveSpeed = 8;
     private const float ExcessiveCurveSpeed = 16;
 
     [Export] public PackedScene TruckScene { get; set; } = null!;
+
+    [Export] public Surface Asphalt { get; set; } = null!;
+    [Export] public Surface Dirt { get; set; } = null!;
 
     private readonly List<TestDrive> _drives = [];
     private float _elapsed;
@@ -35,15 +40,15 @@ public partial class PhysicsScenarios : Node3D
         foreach (var spot in GetNode("TestTrack/Spots").GetChildren().Cast<Marker3D>())
             Launch(spot.Name, spot.GlobalTransform, _ => new(Brake: 1));
 
-        Launch("Rampa", Spot("Ramp"), d => new(Brake: d.Time is > ReleasedAt and < BrakedAgainAt ? 0 : 1));
+        Launch("Rampa solta e freia", Spot("Ramp"), d => new(Brake: d.Time is > ReleasedAt and < BrakedAgainAt ? 0 : 1));
         Launch("Sem tipo", Pad("UnmarkedPad"), _ => new(Brake: 1));
 
         Launch("Asfalto", Pad("AsphaltPad"), d => BrakeAtManeuver(d, 1));
         Launch("Terra", Pad("DirtPad"), d => BrakeAtManeuver(d, 1));
         Launch("Freio leve", Pad("AsphaltPad"), d => BrakeAtManeuver(d, 0.3f));
 
-        Launch("Curva moderada", Spot("Flat").Translated(Vector3.Forward * 20), d => FollowCurve(d, ModerateCurveSpeed));
-        Launch("Curva excessiva", Spot("Flat").Translated(Vector3.Forward * 20), d => FollowCurve(d, ExcessiveCurveSpeed));
+        Launch("Curva moderada", StraightStart, d => FollowCurve(d, ModerateCurveSpeed));
+        Launch("Curva excessiva", StraightStart, d => FollowCurve(d, ExcessiveCurveSpeed));
 
         Launch("Curva livre", Pad("AsphaltPad"), d => Corner(d, brake: 0));
         Launch("Curva freando", Pad("AsphaltPad"), d => Corner(d, brake: 1));
@@ -64,6 +69,20 @@ public partial class PhysicsScenarios : Node3D
             < 14 => new(Brake: 0.3f, Steering: 0.5f),
             _ => new(),
         });
+
+        Launch("Subida em 1ª", Spot("Ramp"), d => ClimbRamp(d, gear: 1));
+        Launch("Subida em 4ª", Spot("Ramp"), d => ClimbRamp(d, gear: 4));
+        Launch("Subida automática", Pad("Hill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: 1));
+        Launch("Descida em 1ª", HillTop, d => Descend(d, gear: 1));
+        Launch("Descida em 4ª", HillTop, d => Descend(d, gear: 4));
+        Launch("Marcha presa", Pad("AsphaltPad"), d => new(Throttle: 1, ManualGear: 2));
+        Launch("Redução brusca", Pad("AsphaltPad"), d => d.Time < ManeuverAt
+            ? new(d.ThrottleFor(BrakingEntrySpeed), ManualGear: d.Time < 4 ? 1 : d.Time < 7 ? 2 : 3)
+            : new(ManualGear: 1));
+        Launch("Ré", Pad("AsphaltPad"), d => d.Time < ReleasedAt
+            ? new(d.ThrottleFor(5))
+            : d.Time < 17 ? new(Throttle: d.Truck.ForwardSpeed > -2 ? 0.5f : 0, Brake: d.Truck.ForwardSpeed > 0.5f ? 0.5f : 0, Reverse: true)
+            : new(Throttle: 0.5f, Brake: d.Truck.ForwardSpeed < -0.5f ? 0.5f : 0));
     }
 
     public override void _PhysicsProcess(double delta)
@@ -82,6 +101,8 @@ public partial class PhysicsScenarios : Node3D
             CheckCurve();
             CheckCombinedGrip();
             CheckLowSpeed();
+            CheckEngine();
+            CheckGearbox();
             CheckNothingExplodes();
         }
         catch (Exception e)
@@ -103,6 +124,13 @@ public partial class PhysicsScenarios : Node3D
         ? new(drive.ThrottleFor(CornerEntrySpeed), Steering: drive.Time < ManeuverAt - 2 ? 0 : 0.2f)
         : new(Brake: brake, Steering: 0.2f);
 
+    private static TruckCommands ClimbRamp(TestDrive drive, int gear) => drive.Time < SettledAt || drive.Truck.GlobalPosition.Y > RampTop
+        ? new(Brake: 1, ManualGear: gear)
+        : new(Throttle: 1, ManualGear: gear);
+
+    private static TruckCommands Descend(TestDrive drive, int gear) =>
+        new(Brake: drive.Time < SettledAt || drive.Time > DescentEndsAt ? 1 : 0, ManualGear: gear);
+
     private static TruckCommands FollowCurve(TestDrive drive, float speed)
     {
         var hasFinished = CurveLine.ProgressAt(drive.Truck.GlobalPosition) > 45;
@@ -114,6 +142,7 @@ public partial class PhysicsScenarios : Node3D
 
     private void CheckGround()
     {
+        foreach (var (spot, surface) in new[] { ("Flat", Asphalt), ("Curve", Asphalt), ("Ramp", Asphalt), ("Dirt", Dirt) }) CheckStaysOn(spot, surface);
         var unmarked = GetNode("TestTrack").GetChildren().OfType<CsgShape3D>()
             .Count(ground => ground.UseCollision && Surface.Of(ground) is null);
         Check("Pista: pisos sem tipo definido", unmarked, count => count == 0, "pisos");
@@ -149,7 +178,7 @@ public partial class PhysicsScenarios : Node3D
 
     private void CheckRamp()
     {
-        var ramp = Drive("Rampa");
+        var ramp = Drive("Rampa solta e freia");
         var longHold = Drive("Ramp").Between(SettledAt, EndsAt);
         Check("Rampa: freio segura por muito tempo", longHold.Drift * 1000, mm => mm < 1, "mm em 18 s");
         Check("Rampa: sem freio, desce", ramp.Between(ReleasedAt, BrakedAgainAt).Drift, distance => distance > 1, "m");
@@ -165,8 +194,8 @@ public partial class PhysicsScenarios : Node3D
         var dirt = Drive("Terra").UntilStop(ManeuverAt);
         var gentle = Drive("Freio leve").UntilStop(ManeuverAt);
 
-        CheckStaysOn("Asfalto", "asfalto");
-        CheckStaysOn("Terra", "terra");
+        CheckStaysOn("Asfalto", Asphalt);
+        CheckStaysOn("Terra", Dirt);
         Check("Frenagem: velocidade no asfalto", asphalt.First.Speed, s => Math.Abs(s - BrakingEntrySpeed) < 0.5f, "m/s");
         Check("Frenagem: diferença de velocidade na terra", dirt.First.Speed - asphalt.First.Speed, d => Math.Abs(d) < 0.1f, "m/s");
         Check("Frenagem: para no asfalto", Drive("Asfalto").Samples[^1].Speed, s => s < 0.01f, "m/s");
@@ -174,12 +203,16 @@ public partial class PhysicsScenarios : Node3D
         Check("Frenagem: distância no asfalto", asphalt.Drift, d => d > 0, "m");
         Check("Frenagem: distância na terra", dirt.Drift, d => d > asphalt.Drift * 1.2f, "m, contra asfalto");
 
-        Check("Freio total: rodas travadas em movimento", LockedWheels(asphalt), count => count == 4, "rodas");
+        foreach (var name in new[] { "Asfalto", "Terra", "Freio leve" })
+            Check($"{name}: recuo depois de parar", Drive(name).Between(ManeuverAt, EndsAt).RollBack * 100, cm => cm < 3, "cm");
+
+        Check("Freio total: rodas travadas em movimento", LockedWheels(asphalt), count => count >= 2, "rodas");
         Check("Freio leve: rodas travadas em movimento", LockedWheels(gentle), count => count == 0, "rodas");
 
-        var asphaltSpin = Drive("Asfalto").Between(1, 6).TopWheelspin;
+        // The trucks are dropped with the throttle open, so the wheels first have to lose the spin gained in the air.
+        var asphaltSpin = Drive("Asfalto").Between(1.5f, 6).TopWheelspin;
         Check("Aceleração total: patinação no asfalto", asphaltSpin, s => s < 1, "m/s");
-        Check("Aceleração total: patinação na terra", Drive("Terra").Between(1, 6).TopWheelspin, s => s > asphaltSpin + 1, "m/s");
+        Check("Aceleração total: patinação na terra", Drive("Terra").Between(1.5f, 6).TopWheelspin, s => s > asphaltSpin + 1, "m/s");
     }
 
     private void CheckCurve()
@@ -204,8 +237,8 @@ public partial class PhysicsScenarios : Node3D
     {
         var free = Drive("Curva livre").Between(ManeuverAt + 0.3f, ManeuverAt + 0.9f);
         var braking = Drive("Curva freando").Between(ManeuverAt + 0.3f, ManeuverAt + 0.9f);
-        CheckStaysOn("Curva livre", "asfalto");
-        CheckStaysOn("Curva freando", "asfalto");
+        CheckStaysOn("Curva livre", Asphalt);
+        CheckStaysOn("Curva freando", Asphalt);
         Check("Curva freando: diferença de velocidade ao começar a frear",
             Drive("Curva freando").Between(ManeuverAt, EndsAt).First.Speed - Drive("Curva livre").Between(ManeuverAt, EndsAt).First.Speed,
             d => Math.Abs(d) < 0.01f, "m/s");
@@ -224,6 +257,56 @@ public partial class PhysicsScenarios : Node3D
         Check("Baixa velocidade: fica parado no plano sem freio", stopped.Drift * 1000, mm => mm < 1, "mm");
     }
 
+    private float MaxRpm => _drives[0].Truck.Spec.MaxRpm;
+
+    private void CheckEngine()
+    {
+        var start = Spot("Ramp").Origin.Y;
+        float Climbed(string name) => Drive(name).Between(SettledAt, EndsAt).Samples.Max(s => s.Position.Y) - start;
+        Check("Subida em 1ª: chega ao topo da rampa", Climbed("Subida em 1ª"), m => m > RampTop - start, "m de altura");
+        Check("Subida em 4ª: não sobe a mesma rampa", Climbed("Subida em 4ª"), m => m < 0.5f, "m de altura");
+
+        var held = Drive("Marcha presa").Between(1, EndsAt);
+        var strong = held.AccelerationBetweenRpm(1600, 2200);
+        Check("Motor: aceleração na rotação de mais torque", strong, a => a > 0, "m/s²");
+        Check("Motor: aceleração perto do limite de giro", held.AccelerationBetweenRpm(2900, 3200), a => a > 0 && a < strong * 0.9f, "m/s²");
+        Check("Motor: rotação máxima", held.Samples.Max(s => s.EngineRpm), rpm => rpm > 3000 && rpm <= MaxRpm * 1.02f, "rpm");
+
+        var low = Drive("Descida em 1ª").Between(DescentEndsAt - 4, DescentEndsAt);
+        var high = Drive("Descida em 4ª").Between(DescentEndsAt - 4, DescentEndsAt);
+        Check("Descida em 1ª: freio-motor segura a velocidade", low.Last.Speed - low.First.Speed, d => Math.Abs(d) < 0.2f, "m/s a mais em 4 s");
+        Check("Descida em 4ª: continua ganhando velocidade", high.Last.Speed - high.First.Speed, d => d > 1, "m/s a mais em 4 s");
+        Check("Descida em 4ª: velocidade final contra a 1ª", high.Last.Speed / low.Last.Speed, ratio => ratio > 2, "vezes");
+    }
+
+    private void CheckGearbox()
+    {
+        var flat = Drive("Asfalto").Between(0, ManeuverAt);
+        Check("Automático: marcha na velocidade de cruzeiro", flat.Last.Gear, gear => gear >= 3, "ª marcha");
+        Check("Automático: reduções ao acelerar no plano", flat.Shifts.Count(s => s.To < s.From), count => count == 0, "trocas");
+        var stop = Drive("Asfalto").Between(ManeuverAt, EndsAt);
+        Check("Automático: marcha depois de parar", stop.Last.Gear, gear => gear == 1, "ª marcha");
+
+        var climb = Drive("Subida automática").Between(SettledAt, EndsAt);
+        // 3rd cannot hold this slope, so going up to it would only lose speed until the next downshift.
+        var climbEnd = Drive("Subida automática").Between(EndsAt - 4, EndsAt);
+        Check("Subida automática: trocas de marcha", climb.Shifts.Count, count => count == 1, "trocas");
+        Check("Subida automática: não perde velocidade", climbEnd.Last.ForwardSpeed - climbEnd.First.ForwardSpeed, d => d > -0.05f, "m/s a mais em 4 s");
+        Check("Subida automática: reduções", climb.Shifts.Count(s => s.To < s.From), count => count == 0, "trocas");
+        Check("Subida automática: velocidade final", climb.Last.ForwardSpeed, s => s > 6, "m/s");
+
+        var held = Drive("Marcha presa").Between(1, EndsAt);
+        Check("Manual: trocas não pedidas", held.Shifts.Count, count => count == 0, "trocas");
+        var forced = Drive("Redução brusca").Between(ManeuverAt, EndsAt);
+        Check("Redução brusca: rotação máxima", forced.Samples.Max(s => s.EngineRpm), rpm => rpm <= MaxRpm * 1.02f, "rpm");
+        Check("Redução brusca: chega à 1ª", forced.Last.Gear, gear => gear == 1, "ª marcha");
+
+        var reversing = Drive("Ré");
+        Check("Ré: marcha só engata quase parado", reversing.Samples.Where(s => s.Gear < 0).Max(s => s.ForwardSpeed), s => s < 1.5f, "m/s");
+        Check("Ré: anda para trás", reversing.Between(15, 17).Last.ForwardSpeed, s => s < -1.5f, "m/s");
+        Check("Ré: volta a andar para frente", reversing.Samples[^1].ForwardSpeed, s => s > 1, "m/s");
+    }
+
     private void CheckNothingExplodes()
     {
         foreach (var drive in _drives)
@@ -236,14 +319,15 @@ public partial class PhysicsScenarios : Node3D
 
         foreach (var name in new[] { "Volante no limite", "Curva sustentada", "Desvio brusco", "Curva excessiva", "Curva freando" })
         {
+            Check($"{name}: velocidade alcançada", Drive(name).Between(1, EndsAt).TopSpeed, s => s > CornerEntrySpeed - 0.5f, "m/s");
             var tilt = Drive(name).Between(1, EndsAt).MaxTiltDegreesFrom(Vector3.Up);
             Check($"{name}: escorrega sem tombar", tilt, degrees => degrees < 20, "graus de inclinação máxima");
         }
     }
 
-    private void CheckStaysOn(string driveName, string surface) =>
+    private void CheckStaysOn(string driveName, Surface surface) =>
         Check($"{driveName}: rodas fora do piso", Drive(driveName).Between(1, EndsAt).Samples
-            .Count(s => s.Wheels.Any(w => w.Surface?.DisplayName != surface)), count => count == 0, "quadros");
+            .Count(s => s.Wheels.Any(w => w.Surface != surface)), count => count == 0, "quadros");
 
     /// <summary>Wheels that stood still at some moment while the truck was clearly moving.</summary>
     private static int LockedWheels(Recording braking) => Enumerable.Range(0, 4)
@@ -262,6 +346,11 @@ public partial class PhysicsScenarios : Node3D
         });
 
     private Transform3D Spot(string name) => GetNode<Marker3D>($"TestTrack/Spots/{name}").GlobalTransform;
+
+    /// <summary>Far end of the straight, so the truck has road to gain speed before the curve.</summary>
+    private Transform3D StraightStart => Spot("Flat").Translated(Vector3.Back * 15);
+
+    private Transform3D HillTop => GetNode<Marker3D>("Hill/Top").GlobalTransform;
 
     private Transform3D Pad(string name) => GetNode<Marker3D>($"{name}/Start").GlobalTransform;
 

@@ -9,6 +9,7 @@ public partial class Truck : RigidBody3D
     [Export] public TruckSpec Spec { get; set; } = null!;
 
     public IReadOnlyList<Wheel> Wheels { get; private set; } = [];
+    public Powertrain Powertrain { get; private set; } = null!;
 
     /// <summary>Stay in effect until replaced. Players and tests drive only through here.</summary>
     public TruckCommands Commands { get; set; }
@@ -22,13 +23,14 @@ public partial class Truck : RigidBody3D
         CenterOfMassMode = CenterOfMassModeEnum.Custom;
         CenterOfMass = Spec.CenterOfMass;
         Wheels = GetChildren().OfType<Wheel>().ToList();
+        Powertrain = new Powertrain(this);
     }
 
     public override void _PhysicsProcess(double delta)
     {
         var steerAngle = Mathf.Clamp(Commands.Steering, -1, 1) * Mathf.DegToRad(Spec.MaxSteerAngleDegrees);
-        var throttle = Mathf.Clamp(Commands.Throttle, 0, 1);
         var brake = Mathf.Clamp(Commands.Brake, 0, 1);
+        var drive = Powertrain.Step((float)delta);
 
         foreach (var wheel in Wheels)
         {
@@ -36,7 +38,7 @@ public partial class Truck : RigidBody3D
             wheel.ApplyForces(
                 this,
                 wheel.Steers ? steerAngle : 0,
-                wheel.Drives ? throttle * DriveTorque(wheel) : 0,
+                wheel.Drives ? drive : default,
                 brakeTorque,
                 (float)delta);
         }
@@ -44,8 +46,4 @@ public partial class Truck : RigidBody3D
 
     public Vector3 VelocityAt(Vector3 globalPoint) =>
         LinearVelocity + AngularVelocity.Cross(globalPoint - ToGlobal(CenterOfMass));
-
-    /// <summary>Provisional: constant torque limited by power. T04 replaces it with engine and gearbox.</summary>
-    private float DriveTorque(Wheel wheel) =>
-        Mathf.Min(Spec.WheelDriveTorque, Spec.WheelDrivePower / Mathf.Max(1, Mathf.Abs(wheel.AngularVelocity)));
 }

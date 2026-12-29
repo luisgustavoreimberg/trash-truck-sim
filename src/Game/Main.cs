@@ -22,6 +22,8 @@ public partial class Main : Node3D
     private const float SteeringRate = 2;
 
     private Truck? _truck;
+    private bool _reverse;
+    private int? _manualGear;
     private Camera3D _camera = null!;
     private Label _readout = null!;
 
@@ -39,6 +41,7 @@ public partial class Main : Node3D
     public override void _UnhandledKeyInput(InputEvent @event)
     {
         if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
+        ChangeGear(key.Keycode);
         var spot = key.Keycode switch
         {
             Key.Key1 => "Flat",
@@ -50,6 +53,19 @@ public partial class Main : Node3D
         if (spot is not null) DropTruckAt(spot);
     }
 
+    private void ChangeGear(Key key)
+    {
+        var engaged = Mathf.Max(1, _truck!.Powertrain.Gear);
+        var highest = _truck.Spec.GearRatios.Length;
+        switch (key)
+        {
+            case Key.R: _reverse = !_reverse; break;
+            case Key.M: _manualGear = _manualGear is null ? engaged : null; break;
+            case Key.E when _manualGear < highest: _manualGear++; break;
+            case Key.Q when _manualGear > 1: _manualGear--; break;
+        }
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         var truck = _truck!;
@@ -57,7 +73,9 @@ public partial class Main : Node3D
         truck.Commands = new(
             Throttle: Pressed(Key.W, Key.Up),
             Brake: Pressed(Key.S, Key.Down),
-            Steering: Mathf.MoveToward(truck.Commands.Steering, steering, SteeringRate * (float)delta));
+            Steering: Mathf.MoveToward(truck.Commands.Steering, steering, SteeringRate * (float)delta),
+            Reverse: _reverse,
+            ManualGear: _manualGear);
 
         PlaceCamera(1 - Mathf.Exp(-5 * (float)delta));
     }
@@ -68,14 +86,18 @@ public partial class Main : Node3D
         var wheels = truck.Wheels.Select(w =>
             $"{WheelLabels[w.Name]}: {w.Compression * 100:0.0} cm, {w.LoadNewtons / 1000:0.0} kN, "
             + $"{KmPerHour(w.AngularVelocity * truck.Spec.WheelRadius)} km/h, {GroundLabel(w)}");
-        _readout.Text = "Dirigir: W/S ou setas aceleram e freiam, A/D ou setas viram. Sem freio, o caminhão desce a rampa.\n"
+        _readout.Text = "Dirigir: W/S ou setas aceleram e freiam, A/D ou setas viram\n"
+            + "Câmbio: R liga e desliga a ré, M alterna automático e manual, Q/E reduzem e sobem a marcha\n"
             + "Soltar o caminhão: 1 plano   2 curva   3 rampa   4 terra\n\n"
-            + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h\n\n"
+            + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h   Marcha: {GearLabel(truck.Powertrain.Gear)}   "
+            + $"Câmbio: {(_manualGear is null ? "automático" : "manual")}   Motor: {truck.Powertrain.EngineRpm:0} rpm\n\n"
             + "Compressão, carga, velocidade da banda e piso por roda\n" + string.Join("\n", wheels);
     }
 
     // Whole number, so a parked truck does not read as "-0".
     private static int KmPerHour(float metersPerSecond) => Mathf.RoundToInt(metersPerSecond * 3.6f);
+
+    private static string GearLabel(int gear) => gear switch { < 0 => "ré", 0 => "neutro", _ => $"{gear}ª" };
 
     private static string GroundLabel(Wheel wheel) =>
         !wheel.IsColliding() ? "no ar" : wheel.Surface?.DisplayName ?? "piso sem tipo";
@@ -90,6 +112,8 @@ public partial class Main : Node3D
         _truck = TruckScene.Instantiate<Truck>();
         _truck.Transform = spot.GlobalTransform.Translated(Vector3.Up);
         AddChild(_truck);
+        _reverse = false;
+        _manualGear = null;
         PlaceCamera(1);
     }
 

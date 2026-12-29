@@ -46,11 +46,12 @@ public sealed class TestDrive
 public readonly record struct WheelSample(float Load, float Compression, float TreadSpeed, bool IsFront, Surface? Surface);
 
 public readonly record struct Sample(
-    float Time, Vector3 Position, Basis Basis, Vector3 Velocity, Vector3 Spin, float Steering, WheelSample[] Wheels)
+    float Time, Vector3 Position, Basis Basis, Vector3 Velocity, Vector3 Spin, float Steering, int Gear, float EngineRpm,
+    WheelSample[] Wheels)
 {
     public static Sample Of(Truck truck, float time) => new(
         time, truck.GlobalPosition, truck.GlobalBasis, truck.LinearVelocity, truck.AngularVelocity,
-        truck.Commands.Steering,
+        truck.Commands.Steering, truck.Powertrain.Gear, truck.Powertrain.EngineRpm,
         [.. truck.Wheels.Select(w => new WheelSample(
             w.LoadNewtons, w.Compression, w.AngularVelocity * truck.Spec.WheelRadius, w.Steers, w.Surface))]);
 
@@ -78,8 +79,33 @@ public sealed class Recording(IReadOnlyList<Sample> samples)
     public float TopSpeed => samples.Max(s => s.Speed);
     public float TopSpin => samples.Max(s => s.Spin.Length());
 
+    /// <summary>Gear changes, in order. A lower gear after a higher one is a downshift.</summary>
+    public IReadOnlyList<(int From, int To)> Shifts => [.. samples.Zip(samples.Skip(1), (a, b) => (From: a.Gear, To: b.Gear))
+        .Where(shift => shift.From != shift.To)];
+
+    /// <summary>Average forward acceleration while the engine runs within a range, in m/s².</summary>
+    public float AccelerationBetweenRpm(float from, float to) => samples.Zip(samples.Skip(1))
+        .Where(pair => pair.First.EngineRpm >= from && pair.First.EngineRpm < to)
+        .Average(pair => (pair.Second.ForwardSpeed - pair.First.ForwardSpeed) / (pair.Second.Time - pair.First.Time));
+
     /// <summary>Farthest horizontal distance from where the stretch began.</summary>
     public float Drift => samples.Max(s => Flat(s.Position - First.Position).Length());
+
+    /// <summary>Farthest the truck came back from the farthest point it had reached, in m.</summary>
+    public float RollBack
+    {
+        get
+        {
+            var forward = -First.Basis.Z;
+            var farthest = float.MinValue;
+            return samples.Max(s =>
+            {
+                var progress = s.Position.Dot(forward);
+                farthest = Mathf.Max(farthest, progress);
+                return farthest - progress;
+            });
+        }
+    }
 
     public float RotationRangeDegrees => samples.Max(s =>
         Mathf.RadToDeg(s.Basis.GetRotationQuaternion().AngleTo(First.Basis.GetRotationQuaternion())));

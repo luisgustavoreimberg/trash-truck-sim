@@ -32,9 +32,8 @@ public partial class Wheel : RayCast3D
     }
 
     /// <param name="steerAngle">In radians, positive to the right.</param>
-    /// <param name="driveTorque">In N·m, positive forward.</param>
     /// <param name="brakeTorque">In N·m, never negative. Opposes whichever way the wheel turns.</param>
-    public void ApplyForces(Truck truck, float steerAngle, float driveTorque, float brakeTorque, float delta)
+    public void ApplyForces(Truck truck, float steerAngle, WheelDrive drive, float brakeTorque, float delta)
     {
         var spec = truck.Spec;
         TargetPosition = Vector3.Down * (spec.SuspensionLength + spec.WheelRadius);
@@ -46,7 +45,7 @@ public partial class Wheel : RayCast3D
             LoadNewtons = 0;
             Surface = null;
             _tire.Release();
-            Spin(spec, driveTorque, brakeTorque, delta);
+            Spin(spec, drive, brakeTorque, delta);
         }
         else
         {
@@ -63,7 +62,7 @@ public partial class Wheel : RayCast3D
             var right = forward.Cross(normal);
             var groundVelocity = new Vector2(velocity.Dot(right), velocity.Dot(forward));
 
-            var tireForce = RollOnGround(spec, groundVelocity, driveTorque, brakeTorque, delta);
+            var tireForce = RollOnGround(spec, groundVelocity, drive, brakeTorque, delta);
             var force = normal * LoadNewtons + right * tireForce.X + forward * tireForce.Y;
             truck.ApplyForce(force, contact - truck.GlobalPosition);
         }
@@ -74,7 +73,7 @@ public partial class Wheel : RayCast3D
     }
 
     /// <summary>Turns the wheel against the ground and returns the average tire force, as (right, forward).</summary>
-    private Vector2 RollOnGround(TruckSpec spec, Vector2 groundVelocity, float driveTorque, float brakeTorque, float delta)
+    private Vector2 RollOnGround(TruckSpec spec, Vector2 groundVelocity, WheelDrive drive, float brakeTorque, float delta)
     {
         var step = delta / Substeps;
         var resistance = brakeTorque + (Surface?.RollingResistance ?? 0) * LoadNewtons * spec.WheelRadius;
@@ -84,17 +83,18 @@ public partial class Wheel : RayCast3D
             var treadVelocity = AngularVelocity * spec.WheelRadius;
             var slip = new Vector2(0, treadVelocity) - groundVelocity;
             var force = _tire.Step(spec, Surface?.Grip ?? 0, LoadNewtons, slip, Mathf.Abs(treadVelocity), step);
-            Spin(spec, driveTorque - force.Y * spec.WheelRadius, resistance, step);
+            Spin(spec, drive with { Torque = drive.Torque - force.Y * spec.WheelRadius }, resistance, step);
             total += force;
         }
         return total / Substeps;
     }
 
-    private void Spin(TruckSpec spec, float torque, float resistingTorque, float delta)
+    private void Spin(TruckSpec spec, WheelDrive drive, float resistingTorque, float delta)
     {
-        var free = AngularVelocity + torque / spec.WheelInertia * delta;
+        var inertia = spec.WheelInertia + drive.Inertia;
+        var free = AngularVelocity + drive.Torque / inertia * delta;
         // Resistance can stop the wheel, never turn it backwards. A stopped wheel stays exactly stopped.
-        AngularVelocity = Mathf.MoveToward(free, 0, resistingTorque / spec.WheelInertia * delta);
+        AngularVelocity = Mathf.MoveToward(free, 0, resistingTorque / inertia * delta);
     }
 
     private float SuspensionForce(TruckSpec spec, float closingSpeed)
