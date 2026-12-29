@@ -67,7 +67,7 @@ Na sessão principal, vale o modelo que estiver ativo nela.
 - [ ] Percorrer todo o vilarejo sem encontrar parede invisível, com cada via inacabada fechada por um bloqueio de obras.
 - [ ] Querer jogar mais um turno.
 
-### Etapa A: Protótipo da física (37 pontos)
+### Etapa A: Protótipo da física (40 pontos)
 
 Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da versão só começa depois da aprovação em T09, com uma exceção: T13, que é regra pura do núcleo e não depende da física.
 
@@ -96,7 +96,10 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
 - [ ] [**T08 · Controles e câmera**](../../.scratch/v0.1/issues/08-controles-e-camera.md) · 3 pontos · depende de: T04
   - [ ] (2) Teclado e controle, com direção e pedais suavizados
   - [ ] (1) Câmera externa e câmera da cabine
-- [ ] [**T09 · Ajuste e decisão**](../../.scratch/v0.1/issues/09-ajuste-e-decisao.md) · 3 pontos · depende de: T07, T08
+- [ ] [**T20 · Som do motor**](../../.scratch/v0.1/issues/20-som-do-motor.md) · 3 pontos · depende de: T04
+  - [ ] (2) Som que acompanha rotação e esforço, sem estalos
+  - [ ] (1) Ajuste de tom e volume por marcha e aceleração
+- [ ] [**T09 · Ajuste e decisão**](../../.scratch/v0.1/issues/09-ajuste-e-decisao.md) · 3 pontos · depende de: T07, T08, T20
   - [ ] (2) Ajustar os parâmetros a partir dos testes do usuário
   - [ ] (1) **Decisão do usuário:** seguir com a física e a engine, ou reavaliar o [ADR 0001](../adr/0001-godot-com-fisica-de-veiculo-propria.md)
 
@@ -140,7 +143,7 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
   - [ ] (2) Roteiro de teste jogado pelo usuário, cobrindo os critérios da versão
   - [ ] (3) Correções e ajustes encontrados
 
-**Total: 78 pontos.** As tarefas de maior risco são T03 (pneus) e T14 (coleta).
+**Total: 81 pontos.** As tarefas de maior risco são T03 (pneus) e T14 (coleta).
 
 ### Justificativa dos pontos e execução
 
@@ -165,6 +168,7 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
 | T17 | 3 | Interface que só exibe dados existentes | Subagent Sonnet 5.6 |
 | T18 | 3 | Liga partes prontas e mostra o resumo | Sessão principal |
 | T19 | 5 | O volume de correções só aparece ao jogar | Sessão principal, com o usuário |
+| T20 | 3 | Poucas regras, mas a qualidade do som exige ajuste de ouvido | Sessão principal |
 
 ### Regras de pagamento
 

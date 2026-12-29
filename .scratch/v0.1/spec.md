@@ -90,6 +90,7 @@ A física vem primeiro, em uma pista de testes. O vilarejo só é construído de
 52. Como desenvolvedor, quero ajustar os parâmetros do caminhão sem mudar a lógica, para calibrar a direção.
 53. Como desenvolvedor, quero rodar os testes de física sem abrir o jogo, para detectar regressões cedo.
 54. Como usuário do projeto, quero aprovar ou recusar a física antes do vilarejo, para não construir sobre uma base ruim.
+55. Como jogador, quero ouvir o motor acompanhar a rotação e o esforço, para perceber quando trocar de marcha.
 
 ## Implementation Decisions
 
@@ -200,7 +201,7 @@ Não há testes no repositório. Os primeiros de cada ponto servirão de modelo 
 - Clima e horário (v0.6).
 - Buracos nas vias e regiões da ilha (v0.7 e v0.8).
 - Tráfego e pedestres (v0.8).
-- Base, história, sons e arte final. O vilarejo tem só a área de descarga da usina.
+- Base, história, sons além do motor e arte final. O vilarejo tem só a área de descarga da usina.
 - Andar a pé, coletores animados, volante, multiplayer e deformação da carroceria.
 
 ## Further Notes
