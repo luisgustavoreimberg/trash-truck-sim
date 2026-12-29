@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://Track/TestTrack.tscn" id="track"]
 [ext_resource type="PackedScene" path="res://Truck/Truck.tscn" id="truck"]
 [ext_resource type="Script" path="res://Truck/EngineSound.cs" id="engine_sound"]
+[ext_resource type="PackedScene" path="res://Driving/ChaseCamera.tscn" id="chase_camera"]
+[ext_resource type="Resource" path="res://Driving/DrivingSettings.tres" id="driving_settings"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
 
@@ -18,6 +20,7 @@ tonemap_mode = 2
 [node name="Main" type="Node3D"]
 script = ExtResource("script")
 TruckScene = ExtResource("truck")
+Settings = ExtResource("driving_settings")
 
 [node name="TestTrack" parent="." instance=ExtResource("track")]
 
@@ -31,7 +34,7 @@ shadow_enabled = true
 [node name="EngineSound" type="AudioStreamPlayer" parent="."]
 script = ExtResource("engine_sound")
 
-[node name="Camera" type="Camera3D" parent="."]
+[node name="ChaseCamera" parent="." instance=ExtResource("chase_camera")]
 
 [node name="Readout" type="Label" parent="."]
 offset_left = 16.0

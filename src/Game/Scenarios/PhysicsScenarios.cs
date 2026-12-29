@@ -128,6 +128,8 @@ public partial class PhysicsScenarios : Node3D
             ? new(d.ThrottleFor(5))
             : d.Time < 17 ? new(Throttle: d.Truck.ForwardSpeed > -2 ? 0.5f : 0, Brake: d.Truck.ForwardSpeed > 0.5f ? 0.5f : 0, Reverse: true)
             : new(Throttle: 0.5f, Brake: d.Truck.ForwardSpeed < -0.5f ? 0.5f : 0));
+
+        LaunchControls();
     }
 
     public override void _PhysicsProcess(double delta)
@@ -150,6 +152,8 @@ public partial class PhysicsScenarios : Node3D
             CheckEngineSound();
             CheckPayload();
             CheckBrakeHeat();
+            CheckControls();
+            CheckChaseCamera();
             CheckNothingExplodes();
         }
         catch (Exception e)

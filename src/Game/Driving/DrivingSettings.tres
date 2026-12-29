@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DrivingSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Driving/DrivingSettings.cs" id="1"]
+
+[resource]
+script = ExtResource("1")
+SteeringRate = 2.0
+ThrottlePressRate = 2.0
+ThrottleReleaseRate = 5.0
+BrakePressRate = 1.0
+BrakeReleaseRate = 8.0
+CameraDistance = 9.0
+CameraHeight = 4.0
+CameraTargetHeight = 1.0
+CameraArmHeight = 3.0
+CameraTurnRate = 5.0

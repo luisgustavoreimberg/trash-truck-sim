@@ -54,15 +54,16 @@ public sealed class TestDrive
 public readonly record struct WheelSample(float Load, float Compression, float TreadSpeed, float BrakeTemperatureC, bool IsFront, Surface? Surface);
 
 public readonly record struct Sample(
-    float Time, Vector3 Position, Basis Basis, Vector3 Velocity, Vector3 Spin, float Steering, int Gear, float EngineRpm, float EngineLoad,
+    float Time, Vector3 Position, Basis Basis, Vector3 Velocity, Vector3 Spin, TruckCommands Commands, int Gear, float EngineRpm, float EngineLoad,
     WheelSample[] Wheels)
 {
     public static Sample Of(Truck truck, float time) => new(
         time, truck.GlobalPosition, truck.GlobalBasis, truck.LinearVelocity, truck.AngularVelocity,
-        truck.Commands.Steering, truck.Powertrain.Gear, truck.Powertrain.EngineRpm, truck.Powertrain.EngineLoad,
+        truck.Commands, truck.Powertrain.Gear, truck.Powertrain.EngineRpm, truck.Powertrain.EngineLoad,
         [.. truck.Wheels.Select(w => new WheelSample(
             w.LoadNewtons, w.Compression, w.AngularVelocity * truck.Spec.WheelRadius, w.Brake.TemperatureC, w.Steers, w.Surface))]);
 
+    public float Steering => Commands.Steering;
     public float Speed => Velocity.Length();
     public float ForwardSpeed => -Velocity.Dot(Basis.Z);
     public bool IsOnRoad => Wheels.All(w => w.Surface is { IsRoad: true });

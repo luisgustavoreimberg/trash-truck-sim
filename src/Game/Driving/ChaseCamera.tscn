@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Driving/ChaseCamera.cs" id="script"]
+[ext_resource type="Resource" path="res://Driving/DrivingSettings.tres" id="settings"]
+
+[sub_resource type="SphereShape3D" id="probe"]
+radius = 0.3
+
+[node name="ChaseCamera" type="Node3D"]
+script = ExtResource("script")
+Settings = ExtResource("settings")
+
+[node name="Arm" type="SpringArm3D" parent="."]
+shape = SubResource("probe")
+
+[node name="Camera" type="Camera3D" parent="Arm"]
