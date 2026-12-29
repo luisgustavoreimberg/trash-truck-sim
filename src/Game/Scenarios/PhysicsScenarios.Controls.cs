@@ -18,48 +18,58 @@ public partial class PhysicsScenarios
     private const float CameraEndsAt = 22;
 
     private readonly List<(float Time, float Behind, float WallGap)> _cameraSamples = [];
-    private float _rampArmShortening;
+    private float _rampCameraClosest = float.MaxValue;
 
     private void LaunchControls()
     {
         var settings = GD.Load<DrivingSettings>("res://Driving/DrivingSettings.tres");
 
         Launch("Teclado: descida longa em 4ª", HillTop, DescendByKeyboard(new(settings)), full: true, endsAt: LongDescentEndsAt);
-        Launch("Teclado e controle", Pad("AsphaltPad"), Replay(new(settings), ControlsScript()), endsAt: ControlsTo + 1);
+        Launch("Teclado e controle", Pad("AsphaltPad"), Replay(new(settings), ControlsScript(), until: ControlsTo), endsAt: ControlsTo + 1);
 
         // Backed up close to the wall past the end of the straight, then driven away from it.
-        var camera = GD.Load<PackedScene>("res://Driving/ChaseCamera.tscn").Instantiate<ChaseCamera>();
-        AddChild(camera);
-        var followed = false;
-        Launch("Câmera externa", StraightStart, d =>
+        var wall = GetNode<Node3D>("TestTrack/Wall");
+        var camera = AddChaseCamera();
+        Launch("Câmera externa", StraightStart, FilmedBy(camera, d =>
         {
-            // Once, as when the game drops the truck.
-            if (!followed) camera.Follow(d.Truck);
-            followed = true;
-            var position = camera.Camera.GlobalPosition;
-            var wall = GetNode<Node3D>("TestTrack/Wall");
-            // The truck faces -Z the whole way.
-            _cameraSamples.Add((d.Time, position.Z - d.Truck.GlobalPosition.Z, wall.GlobalPosition.Z - position.Z));
+            _cameraSamples.Add((d.Time, DistanceBehind(camera, d.Truck), wall.GlobalPosition.Z - camera.Camera.GlobalPosition.Z));
             return d.Time < SettledAt || d.Truck.GlobalPosition.Z < 5 ? new(Brake: 1) : new(d.ThrottleFor(4));
-        }, endsAt: CameraEndsAt);
+        }), endsAt: CameraEndsAt);
 
         // Nose down on the ramp the back of the roof rises into the arm, which has to leave its own truck out.
-        var rampCamera = GD.Load<PackedScene>("res://Driving/ChaseCamera.tscn").Instantiate<ChaseCamera>();
-        AddChild(rampCamera);
-        var rampArm = rampCamera.GetNode<SpringArm3D>("Arm");
-        var following = false;
-        Launch("Câmera na rampa", Spot("Ramp").RotatedLocal(Vector3.Up, Mathf.Pi), d =>
+        var rampCamera = AddChaseCamera();
+        Launch("Câmera na rampa", Spot("Ramp").RotatedLocal(Vector3.Up, Mathf.Pi), FilmedBy(rampCamera, d =>
         {
-            if (!following) rampCamera.Follow(d.Truck);
-            following = true;
-            if (d.Time > SettledAt) _rampArmShortening = Math.Max(_rampArmShortening, rampArm.SpringLength - rampArm.GetHitLength());
+            if (d.Time > SettledAt) _rampCameraClosest = Math.Min(_rampCameraClosest, DistanceBehind(rampCamera, d.Truck));
             return new(Brake: 1);
-        }, endsAt: SettledAt + 2);
+        }), endsAt: SettledAt + 2);
         // Solid for this camera only, so that the other trucks do not run into it.
         const uint CameraTruckLayer = 2;
         Drive("Câmera na rampa").Truck.CollisionLayer = CameraTruckLayer;
-        rampArm.CollisionMask |= CameraTruckLayer;
+        rampCamera.GetNode<SpringArm3D>("Arm").CollisionMask |= CameraTruckLayer;
     }
+
+    private ChaseCamera AddChaseCamera()
+    {
+        var camera = GD.Load<PackedScene>("res://Driving/ChaseCamera.tscn").Instantiate<ChaseCamera>();
+        AddChild(camera);
+        return camera;
+    }
+
+    /// <summary>The camera starts following on the first tick, once, as when the game drops the truck.</summary>
+    private static Func<TestDrive, TruckCommands> FilmedBy(ChaseCamera camera, Func<TestDrive, TruckCommands> driver)
+    {
+        var isFollowing = false;
+        return drive =>
+        {
+            if (!isFollowing) camera.Follow(drive.Truck);
+            isFollowing = true;
+            return driver(drive);
+        };
+    }
+
+    private static float DistanceBehind(ChaseCamera camera, Truck truck) =>
+        Recording.Flat(camera.Camera.GlobalPosition - truck.GlobalPosition).Length();
 
     /// <summary>Holds the speed down a slope with taps on the brake key, in 4th gear chosen by the keys.</summary>
     private static Func<TestDrive, TruckCommands> DescendByKeyboard(PlayerControls controls)
@@ -67,7 +77,7 @@ public partial class PhysicsScenarios
         var keys = new List<(float At, InputEvent Event)>(
             [.. Tap(0.2f, Key.M), .. Tap(0.5f, Key.E), .. Tap(0.8f, Key.E), .. Tap(1.1f, Key.E)]);
         keys.Add((0, KeyEvent(Key.S, true)));
-        var replay = Replay(controls, keys);
+        var replay = Replay(controls, keys, until: LongDescentEndsAt);
         var braking = true;
         return drive =>
         {
@@ -106,18 +116,17 @@ public partial class PhysicsScenarios
         .. Tap(62.4f, JoyButton.LeftShoulder), .. Tap(62.8f, Key.Q), .. Tap(63.2f, JoyButton.X),
     ];
 
-    /// <summary>Sends each event when its time comes and lets the player's controls read them.</summary>
-    private static Func<TestDrive, TruckCommands> Replay(PlayerControls controls, List<(float At, InputEvent Event)> script)
+    /// <summary>Sends each event when its time comes and lets the player's controls read them, from the first event on.</summary>
+    private static Func<TestDrive, TruckCommands> Replay(PlayerControls controls, List<(float At, InputEvent Event)> script, float until)
     {
         var pending = new Queue<(float At, InputEvent Event)>(script.OrderBy(step => step.At));
         var from = pending.Peek().At;
-        var last = script.Max(step => step.At);
         return drive =>
         {
             // Another truck may be listening outside this window.
             if (drive.Time < from) return new(Brake: 1);
             while (pending.TryPeek(out var step) && drive.Time >= step.At) Send(pending.Dequeue().Event);
-            return from == 0 || drive.Time <= last ? controls.Next(drive.Truck, 1f / Engine.PhysicsTicksPerSecond) : new(Brake: 1);
+            return drive.Time <= until ? controls.Next(drive.Truck, 1f / Engine.PhysicsTicksPerSecond) : new(Brake: 1);
         };
     }
 
@@ -191,12 +200,13 @@ public partial class PhysicsScenarios
 
     private void CheckChaseCamera()
     {
+        var openDistance = GD.Load<DrivingSettings>("res://Driving/DrivingSettings.tres").CameraDistance;
         var walled = _cameraSamples.Last(s => s.Time < SettledAt);
         var open = _cameraSamples[^1];
         Check("Câmera externa: do lado do caminhão com parede atrás", walled.WallGap, m => m > 0.5f, "m antes do muro");
-        Check("Câmera externa: chega mais perto", walled.Behind, m => m < 8, "m atrás, contra 9 sem parede");
-        Check("Câmera externa: volta à distância sem parede", open.Behind, m => Math.Abs(m - 9) < 0.1f, "m atrás");
-        Check("Câmera externa: o próprio caminhão não encurta o braço", _rampArmShortening, m => m < 0.05f, "m a menos");
+        Check("Câmera externa: chega mais perto", walled.Behind, m => m < openDistance - 1, "m atrás");
+        Check("Câmera externa: volta à distância sem parede", open.Behind, m => Math.Abs(m - openDistance) < 0.1f, "m atrás");
+        Check("Câmera externa: não esbarra no próprio caminhão", _rampCameraClosest, m => Math.Abs(m - openDistance) < 0.1f, "m atrás");
         Check("Câmera externa: a rampa deixa o caminhão de bico para baixo", Drive("Câmera na rampa").Samples[^1].Basis.Z.Y, y => y > 0.15f, "de inclinação");
     }
 }
