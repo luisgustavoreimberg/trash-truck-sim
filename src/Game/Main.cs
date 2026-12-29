@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using TrashTruck.Core;
@@ -8,6 +9,14 @@ namespace TrashTruck.Game;
 public partial class Main : Node3D
 {
     [Export] public PackedScene TruckScene { get; set; } = null!;
+
+    private static readonly Dictionary<string, string> WheelLabels = new()
+    {
+        ["FrontLeft"] = "Dianteira esquerda",
+        ["FrontRight"] = "Dianteira direita",
+        ["RearLeft"] = "Traseira esquerda",
+        ["RearRight"] = "Traseira direita",
+    };
 
     private Truck? _truck;
     private Camera3D _camera = null!;
@@ -41,7 +50,7 @@ public partial class Main : Node3D
     public override void _Process(double delta)
     {
         var wheels = _truck!.Wheels.Select(w =>
-            $"{w.Name,-10}  {w.Compression * 100,5:0.0} cm  {w.LoadNewtons / 1000,5:0.0} kN");
+            $"{WheelLabels[w.Name]}: {w.Compression * 100:0.0} cm, {w.LoadNewtons / 1000:0.0} kN");
         _readout.Text = "Soltar o caminhão: 1 plano   2 curva   3 rampa   4 terra\n\n"
             + "Compressão e carga por roda\n" + string.Join("\n", wheels);
     }

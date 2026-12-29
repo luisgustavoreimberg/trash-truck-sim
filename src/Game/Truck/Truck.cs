@@ -21,7 +21,7 @@ public partial class Truck : RigidBody3D
     public override void _PhysicsProcess(double delta)
     {
         var gravity = GetGravity();
-        foreach (var wheel in Wheels) wheel.ApplyForces(this, gravity, (float)delta);
+        foreach (var wheel in Wheels) wheel.ApplyForces(this, gravity);
     }
 
     public Vector3 VelocityAt(Vector3 globalPoint) =>

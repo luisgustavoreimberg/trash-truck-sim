@@ -13,3 +13,4 @@ DamperStrength = 7000.0
 BumpStopCompression = 0.3
 BumpStopStiffness = 300000.0
 ParkingGrip = 0.8
+ParkingDampingRate = 12.0

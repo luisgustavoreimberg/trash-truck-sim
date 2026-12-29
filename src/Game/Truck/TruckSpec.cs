@@ -27,4 +27,7 @@ public partial class TruckSpec : Resource
 
     [ExportGroup("Parking hold")]
     [Export] public float ParkingGrip { get; set; }
+
+    /// <summary>How fast remaining sliding speed is removed, in 1/s.</summary>
+    [Export] public float ParkingDampingRate { get; set; }
 }

@@ -12,7 +12,7 @@ public partial class Wheel : RayCast3D
 
     public override void _Ready() => _tire = GetNode<Node3D>("Tire");
 
-    public void ApplyForces(Truck truck, Vector3 gravity, float delta)
+    public void ApplyForces(Truck truck, Vector3 gravity)
     {
         var spec = truck.Spec;
         TargetPosition = Vector3.Down * (spec.SuspensionLength + spec.WheelRadius);
@@ -32,7 +32,7 @@ public partial class Wheel : RayCast3D
             Compression = TargetPosition.Length() - GlobalPosition.DistanceTo(contact);
             LoadNewtons = SuspensionForce(spec, closingSpeed: -velocity.Dot(normal));
 
-            var force = normal * LoadNewtons + ParkingForce(spec, velocity, normal, gravity, delta);
+            var force = normal * LoadNewtons + ParkingForce(spec, velocity, normal, gravity);
             truck.ApplyForce(force, contact - truck.GlobalPosition);
         }
 
@@ -52,12 +52,10 @@ public partial class Wheel : RayCast3D
     /// Keeps a truck without tires from sliding: cancels gravity along the slope and damps the rest,
     /// up to the available grip. T03 replaces this with the tire model.
     /// </summary>
-    private Vector3 ParkingForce(TruckSpec spec, Vector3 velocity, Vector3 normal, Vector3 gravity, float delta)
+    private Vector3 ParkingForce(TruckSpec spec, Vector3 velocity, Vector3 normal, Vector3 gravity)
     {
-        const float velocityCorrectionPerStep = 0.2f;
-
         var supportedMass = LoadNewtons / Mathf.Max(0.1f, -gravity.Dot(normal));
-        var stop = -velocity.Slide(normal) * velocityCorrectionPerStep / delta;
+        var stop = -velocity.Slide(normal) * spec.ParkingDampingRate;
         return (supportedMass * (stop - gravity.Slide(normal))).LimitLength(LoadNewtons * spec.ParkingGrip);
     }
 }
