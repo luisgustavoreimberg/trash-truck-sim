@@ -4,7 +4,7 @@
 
 **Blocked by:** [03: Pneus e aderência](03-pneus-e-aderencia.md)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Tarefa no roadmap:** T04 · 5 pontos · Sessão principal
 
@@ -12,9 +12,9 @@
 
 ## Critérios de aceite
 
-- [ ] O torque varia com a rotação do motor
-- [ ] A marcha reduzida sobe a rampa que a marcha alta não sobe
-- [ ] Soltar o acelerador em marcha reduzida segura o caminhão na descida
-- [ ] A ré funciona
-- [ ] O jogador alterna entre câmbio automático e manual
-- [ ] O câmbio automático não fica trocando de marcha sem parar na subida
+- [x] O torque varia com a rotação do motor
+- [x] A marcha reduzida sobe a rampa que a marcha alta não sobe
+- [x] Soltar o acelerador em marcha reduzida segura o caminhão na descida
+- [x] A ré funciona
+- [x] O jogador alterna entre câmbio automático e manual
+- [x] O câmbio automático não fica trocando de marcha sem parar na subida

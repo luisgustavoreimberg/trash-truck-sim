@@ -19,8 +19,10 @@ public partial class PhysicsScenarios : Node3D
     private const float SettlingTime = 5;
     private const float DescentEndsAt = 16;
     private const float EndsAt = 22;
+    private static readonly int[] PartialThrottles = [50, 75];
     private const float RampTop = 4.3f;
 
+    /// <summary>The fastest both trucks reach before the maneuver, as the one on dirt takes longer.</summary>
     private const float BrakingEntrySpeed = 12;
     private const float CornerEntrySpeed = 10;
     private const float ModerateCurveSpeed = 8;
@@ -73,6 +75,13 @@ public partial class PhysicsScenarios : Node3D
         Launch("Subida em 1ª", Spot("Ramp"), d => ClimbRamp(d, gear: 1));
         Launch("Subida em 4ª", Spot("Ramp"), d => ClimbRamp(d, gear: 4));
         Launch("Subida automática", Pad("Hill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: 1));
+        foreach (var percent in PartialThrottles)
+            Launch($"Subida automática a {percent}%", Pad("Hill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: percent / 100f));
+        Launch("Subida automática na terra", Pad("DirtHill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: 1));
+        Launch("Descida automática", HillTop, d => new(Brake: d.Time < SettledAt || d.Time > DescentEndsAt ? 1 : 0));
+        Launch("Descida em 1ª acelerando", HillTop, d => d.Time < SettledAt || d.Time > DescentEndsAt
+            ? new(Brake: 1, ManualGear: 1) : new(Throttle: 1, ManualGear: 1));
+        Launch("Troca de câmbio", Pad("AsphaltPad"), d => new(d.ThrottleFor(8), ManualGear: d.Time is > 8 and < 12 ? 2 : null));
         Launch("Descida em 1ª", HillTop, d => Descend(d, gear: 1));
         Launch("Descida em 4ª", HillTop, d => Descend(d, gear: 4));
         Launch("Marcha presa", Pad("AsphaltPad"), d => new(Throttle: 1, ManualGear: 2));
@@ -206,7 +215,7 @@ public partial class PhysicsScenarios : Node3D
         foreach (var name in new[] { "Asfalto", "Terra", "Freio leve" })
             Check($"{name}: recuo depois de parar", Drive(name).Between(ManeuverAt, EndsAt).RollBack * 100, cm => cm < 3, "cm");
 
-        Check("Freio total: rodas travadas em movimento", LockedWheels(asphalt), count => count >= 2, "rodas");
+        Check("Freio total: rodas travadas em movimento", LockedWheels(asphalt), count => count >= 2, "rodas de 4");
         Check("Freio leve: rodas travadas em movimento", LockedWheels(gentle), count => count == 0, "rodas");
 
         // The trucks are dropped with the throttle open, so the wheels first have to lose the spin gained in the air.
@@ -274,6 +283,7 @@ public partial class PhysicsScenarios : Node3D
 
         var low = Drive("Descida em 1ª").Between(DescentEndsAt - 4, DescentEndsAt);
         var high = Drive("Descida em 4ª").Between(DescentEndsAt - 4, DescentEndsAt);
+        Check("Descida em 1ª: está descendo", low.Last.Speed, s => s > 1, "m/s");
         Check("Descida em 1ª: freio-motor segura a velocidade", low.Last.Speed - low.First.Speed, d => Math.Abs(d) < 0.2f, "m/s a mais em 4 s");
         Check("Descida em 4ª: continua ganhando velocidade", high.Last.Speed - high.First.Speed, d => d > 1, "m/s a mais em 4 s");
         Check("Descida em 4ª: velocidade final contra a 1ª", high.Last.Speed / low.Last.Speed, ratio => ratio > 2, "vezes");
@@ -281,6 +291,12 @@ public partial class PhysicsScenarios : Node3D
 
     private void CheckGearbox()
     {
+        foreach (var name in PartialThrottles.Select(p => $"Subida automática a {p}%").Append("Subida automática na terra"))
+            Check($"{name}: reduções", Drive(name).Between(SettledAt, EndsAt).Shifts.Count(s => s.To < s.From), count => count == 0, "trocas");
+        foreach (var name in new[] { "Descida automática", "Descida em 1ª acelerando" })
+            Check($"{name}: rotação máxima", Drive(name).Between(SettledAt, DescentEndsAt).Samples.Max(s => s.EngineRpm), rpm => rpm <= MaxRpm * 1.05f, "rpm");
+        Check("Troca de câmbio: manual segura a marcha pedida", Drive("Troca de câmbio").Between(9, 12).Samples.Count(s => s.Gear != 2), count => count == 0, "quadros fora da 2ª");
+        Check("Troca de câmbio: automático volta a escolher", Drive("Troca de câmbio").Between(14, EndsAt).Last.Gear, gear => gear >= 3, "ª marcha");
         var flat = Drive("Asfalto").Between(0, ManeuverAt);
         Check("Automático: marcha na velocidade de cruzeiro", flat.Last.Gear, gear => gear >= 3, "ª marcha");
         Check("Automático: reduções ao acelerar no plano", flat.Shifts.Count(s => s.To < s.From), count => count == 0, "trocas");

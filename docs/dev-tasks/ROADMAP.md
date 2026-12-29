@@ -2,7 +2,7 @@
 
 Todas as versões do jogo, do protótipo ao lançamento. Este arquivo mostra versões, pontos e progresso. Os detalhes de cada tarefa ficam na spec e nos tickets da versão. Os termos seguem o [glossário](../../GLOSSARY.md).
 
-**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 e T02 concluídas. Próximo passo: T03 (T13 pode andar em paralelo).
+**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 a T04 concluídas. Próximo passo: T05, T06, T08 ou T20 (T13 pode andar em paralelo).
 
 | Versão | Entrega | Situação |
 |---|---|---|
@@ -77,13 +77,13 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
 - [x] [**T02 · Chassi e suspensão**](../../.scratch/v0.1/issues/02-chassi-e-suspensao.md) · 5 pontos · depende de: T01
   - [x] (3) Suspensão por raycast em cada roda, com mola e amortecedor
   - [x] (2) Pista de testes com reta, curva, rampa e terra
-- [ ] [**T03 · Pneus e aderência**](../../.scratch/v0.1/issues/03-pneus-e-aderencia.md) · 8 pontos · depende de: T02
-  - [ ] (3) Força longitudinal: tração, frenagem e patinagem
-  - [ ] (3) Força lateral: curva e derrapagem conforme a carga em cada roda
-  - [ ] (2) Aderência diferente para asfalto e terra
-- [ ] [**T04 · Motor e transmissão**](../../.scratch/v0.1/issues/04-motor-e-transmissao.md) · 5 pontos · depende de: T03
-  - [ ] (3) Curva de torque, marchas, ré e freio-motor
-  - [ ] (2) Câmbio automático e manual
+- [x] [**T03 · Pneus e aderência**](../../.scratch/v0.1/issues/03-pneus-e-aderencia.md) · 8 pontos · depende de: T02
+  - [x] (3) Força longitudinal: tração, frenagem e patinagem
+  - [x] (3) Força lateral: curva e derrapagem conforme a carga em cada roda
+  - [x] (2) Aderência diferente para asfalto e terra
+- [x] [**T04 · Motor e transmissão**](../../.scratch/v0.1/issues/04-motor-e-transmissao.md) · 5 pontos · depende de: T03
+  - [x] (3) Curva de torque, marchas, ré e freio-motor
+  - [x] (2) Câmbio automático e manual
 - [ ] [**T05 · Freios com aquecimento**](../../.scratch/v0.1/issues/05-freios-com-aquecimento.md) · 3 pontos · depende de: T03
   - [ ] (2) Temperatura que sobe com o uso e esfria com o tempo
   - [ ] (1) Perda de frenagem com o freio quente

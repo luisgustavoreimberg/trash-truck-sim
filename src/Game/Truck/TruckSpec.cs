@@ -67,15 +67,15 @@ public partial class TruckSpec : Resource
     [Export] public float RearBrakeTorque { get; set; }
 
     [ExportGroup("Engine")]
-    /// <summary>Full throttle torque in N·m (y) by engine speed in rpm (x), in ascending order.</summary>
+    /// <summary>Full throttle torque in N·m (y) by engine speed in rpm (x), in ascending order, up to where the governor starts to act.</summary>
     [Export] public Vector2[] TorqueCurve { get; set; } = [];
 
     [Export] public float IdleRpm { get; set; }
 
-    /// <summary>The governor cuts the torque to zero here.</summary>
+    /// <summary>The governor takes the torque from the last point of the curve down to zero here.</summary>
     [Export] public float MaxRpm { get; set; }
 
-    /// <summary>Braking torque at the maximum engine speed with the throttle released, in N·m. Fades to zero at idle.</summary>
+    /// <summary>Braking torque at the maximum engine speed with the throttle released, in N·m. Fades to zero at idle. Includes the exhaust brake.</summary>
     [Export] public float EngineBrakeTorque { get; set; }
 
     /// <summary>In kg·m². The wheels carry it along, multiplied by the gear ratio squared.</summary>
@@ -110,6 +110,6 @@ public partial class TruckSpec : Resource
     /// <summary>Engine speeds to shift down at, with light (x) and full (y) throttle.</summary>
     [Export] public Vector2 DownshiftRpm { get; set; }
 
-    /// <summary>Acceleration the next gear must still offer on the current slope, in m/s². Prevents hunting uphill.</summary>
+    /// <summary>Acceleration the next gear must still offer with the current throttle and slope, in m/s². Prevents hunting uphill.</summary>
     [Export] public float MinUpshiftAcceleration { get; set; }
 }

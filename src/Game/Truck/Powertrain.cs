@@ -13,6 +13,9 @@ public sealed class Powertrain(Truck truck)
 {
     private const float RpmPerRadian = 60 / Mathf.Tau;
 
+    /// <summary>Engine speed over the limit at which the engine brake acts in full, in rpm.</summary>
+    private const float GovernorRange = 100;
+
     private readonly Wheel[] _drivenWheels = [.. truck.Wheels.Where(w => w.Drives)];
     private float _shiftTimeLeft;
 
@@ -49,7 +52,12 @@ public sealed class Powertrain(Truck truck)
         else RevTowards(slippingRpm, delta);
 
         var torque = Throttle * FullTorqueAt(EngineRpm) * Spec.DrivetrainEfficiency;
-        if (isTied) torque -= (1 - Throttle) * EngineBrakeAt(EngineRpm);
+        if (isTied)
+        {
+            // Past the limit the governor cuts the fuel, so the engine brakes even with the throttle open.
+            var overspeed = Mathf.Clamp((EngineRpm - Spec.MaxRpm) / GovernorRange, 0, 1);
+            torque -= Mathf.Max(1 - Throttle, overspeed) * EngineBrakeAt(EngineRpm);
+        }
         return new WheelDrive(
             torque * ratio / _drivenWheels.Length,
             isTied ? Spec.EngineInertia * ratio * ratio / _drivenWheels.Length : 0);
@@ -71,7 +79,15 @@ public sealed class Powertrain(Truck truck)
             asked = Mathf.Clamp(asked, 1, Spec.GearRatios.Length);
             return asked == Gear ? Gear : LowestSafeGear(asked);
         }
-        return Gear <= 0 ? LowestSafeGear(1) : ChooseAutomatically();
+        return Gear <= 0 ? GearForSpeed() : ChooseAutomatically();
+    }
+
+    /// <summary>Where the gearbox picks up when the truck is already rolling, so that 1st does not brake it hard.</summary>
+    private int GearForSpeed()
+    {
+        var gear = 1;
+        while (gear < Spec.GearRatios.Length && RoadRpm(gear) > Spec.UpshiftRpm.X) gear++;
+        return gear;
     }
 
     private int ChooseAutomatically()
@@ -84,15 +100,22 @@ public sealed class Powertrain(Truck truck)
         var wantsNext = Throttle > 0
             && gear < Spec.GearRatios.Length
             && RoadRpm(gear) > Mathf.Lerp(Spec.UpshiftRpm.X, Spec.UpshiftRpm.Y, Throttle);
-        return wantsNext && CanPull(gear + 1) ? gear + 1 : gear;
+        return LowestSafeGear(wantsNext && CanPull(gear + 1) ? gear + 1 : gear);
     }
 
-    /// <summary>Whether the gear, at full throttle, still gains speed on the slope the truck is on.</summary>
+    /// <summary>
+    /// Whether the gear, with the current throttle, still gains speed on this slope and ground. It is judged at the
+    /// speed left after the change, because a gear that cannot hold it would soon shift back down.
+    /// </summary>
     private bool CanPull(int gear)
     {
-        var force = FullTorqueAt(RoadRpm(gear)) * Spec.DrivetrainEfficiency * Ratio(gear) / Spec.WheelRadius;
-        var pullOfSlope = truck.GetGravity().Dot(-truck.GlobalBasis.Z);
-        return force / truck.Mass + pullOfSlope >= Spec.MinUpshiftAcceleration;
+        var gravity = truck.GetGravity();
+        var rollingResistance = truck.Wheels.Average(w => w.Surface?.RollingResistance ?? 0) * gravity.Length();
+        var coasting = gravity.Dot(-truck.GlobalBasis.Z) - rollingResistance;
+        var speedAfterShift = truck.ForwardSpeed + Mathf.Min(0, coasting) * Spec.ShiftTime;
+
+        var torque = Throttle * FullTorqueAt(RpmAt(speedAfterShift, gear)) * Spec.DrivetrainEfficiency;
+        return torque * Ratio(gear) / Spec.WheelRadius / truck.Mass + coasting >= Spec.MinUpshiftAcceleration;
     }
 
     /// <summary>The first gear, from the asked one up, that does not push the engine past its limit.</summary>
@@ -103,7 +126,9 @@ public sealed class Powertrain(Truck truck)
     }
 
     /// <summary>Engine speed the gear asks for at the current road speed, free of any wheelspin.</summary>
-    private float RoadRpm(int gear) => truck.ForwardSpeed / Spec.WheelRadius * Ratio(gear) * RpmPerRadian;
+    private float RoadRpm(int gear) => RpmAt(truck.ForwardSpeed, gear);
+
+    private float RpmAt(float speed, int gear) => speed / Spec.WheelRadius * Ratio(gear) * RpmPerRadian;
 
     private float Ratio(int gear) => Spec.FinalDriveRatio * gear switch
     {
@@ -121,7 +146,8 @@ public sealed class Powertrain(Truck truck)
             if (rpm > curve[i].X) continue;
             return Mathf.Remap(rpm, curve[i - 1].X, curve[i].X, curve[i - 1].Y, curve[i].Y);
         }
-        return 0;
+        var last = curve[^1];
+        return rpm < Spec.MaxRpm ? Mathf.Remap(rpm, last.X, Spec.MaxRpm, last.Y, 0) : 0;
     }
 
     private float EngineBrakeAt(float rpm) =>

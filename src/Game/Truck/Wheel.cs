@@ -6,7 +6,7 @@ namespace TrashTruck.Game;
 public partial class Wheel : RayCast3D
 {
     /// <summary>Wheel and tread are much stiffer than the chassis, so they advance in smaller steps.</summary>
-    private const int Substeps = 8;
+    private const int Substeps = 16;
 
     [Export] public bool Steers { get; set; }
     [Export] public bool Drives { get; set; }

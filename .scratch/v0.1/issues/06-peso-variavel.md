@@ -16,3 +16,4 @@
 - [ ] A suspensão cede mais com o caminhão cheio
 - [ ] Um controle de depuração alterna entre vazio e cheio sem reiniciar a pista
 - [ ] Mudar a carga com o caminhão parado não provoca saltos
+- [ ] Cheio, em asfalto plano, o caminhão escorrega antes de tombar, e as rodas não vibram

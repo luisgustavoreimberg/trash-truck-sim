@@ -4,7 +4,7 @@
 
 **Blocked by:** [02: Chassi e suspensão](02-chassi-e-suspensao.md)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Tarefa no roadmap:** T03 · 8 pontos · Subagent Opus 5.6, com revisão
 
@@ -12,9 +12,9 @@
 
 ## Critérios de aceite
 
-- [ ] A força de cada pneu depende da carga sobre a roda, do escorregamento e do piso
-- [ ] Tração e curva disputam a mesma aderência
-- [ ] Frear na terra exige mais distância que no asfalto
-- [ ] Excesso de velocidade em curva causa perda de aderência, sem comportamento explosivo
-- [ ] O caminhão continua estável em baixa velocidade e parado na rampa com o freio acionado
-- [ ] A mudança passou por revisão
+- [x] A força de cada pneu depende da carga sobre a roda, do escorregamento e do piso
+- [x] Tração e curva disputam a mesma aderência
+- [x] Frear na terra exige mais distância que no asfalto
+- [x] Excesso de velocidade em curva causa perda de aderência, sem comportamento explosivo
+- [x] O caminhão continua estável em baixa velocidade e parado na rampa com o freio acionado
+- [x] A mudança passou por revisão
