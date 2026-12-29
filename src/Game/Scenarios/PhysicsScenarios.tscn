@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scenarios/PhysicsScenarios.cs" id="script"]
+[ext_resource type="PackedScene" path="res://Track/TestTrack.tscn" id="track"]
+[ext_resource type="PackedScene" path="res://Truck/Truck.tscn" id="truck"]
+
+[node name="PhysicsScenarios" type="Node3D"]
+script = ExtResource("script")
+TruckScene = ExtResource("truck")
+
+[node name="TestTrack" parent="." instance=ExtResource("track")]

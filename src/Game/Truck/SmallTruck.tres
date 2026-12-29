@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TruckSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Truck/TruckSpec.cs" id="1"]
+
+[resource]
+script = ExtResource("1")
+MassKg = 4500.0
+CenterOfMass = Vector3(0, 1.1, 0)
+WheelRadius = 0.4
+SuspensionLength = 0.5
+SpringStiffness = 75000.0
+DamperStrength = 7000.0
+BumpStopCompression = 0.3
+BumpStopStiffness = 300000.0
+ParkingGrip = 0.8

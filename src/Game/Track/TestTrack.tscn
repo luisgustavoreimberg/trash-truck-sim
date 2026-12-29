@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="asphalt"]
+albedo_color = Color(0.27, 0.27, 0.3, 1)
+
+[sub_resource type="StandardMaterial3D" id="dirt"]
+albedo_color = Color(0.5, 0.35, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="grass"]
+albedo_color = Color(0.35, 0.5, 0.25, 1)
+
+[node name="TestTrack" type="Node3D"]
+
+[node name="Grass" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, -0.55, -60)
+use_collision = true
+size = Vector3(300, 1, 300)
+material = SubResource("grass")
+
+[node name="Straight" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, -40)
+use_collision = true
+size = Vector3(8, 0.5, 120)
+material = SubResource("asphalt")
+
+[node name="Curve" type="CSGPolygon3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 24, 0, -100)
+use_collision = true
+polygon = PackedVector2Array(20, -0.5, 20, 0, 28, 0, 28, -0.5)
+mode = 1
+spin_degrees = 90.0
+spin_sides = 24
+material = SubResource("asphalt")
+
+[node name="Ramp" type="CSGPolygon3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -120)
+use_collision = true
+polygon = PackedVector2Array(0, 0, 10, 0, 12, 0.2, 28, 4.2, 30, 4.4, 42, 4.4, 44, 4.2, 60, 0.2, 62, 0, 70, 0, 70, -0.5, 0, -0.5)
+depth = 8.0
+material = SubResource("asphalt")
+
+[node name="Dirt" type="CSGPolygon3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94, 0, -120)
+use_collision = true
+polygon = PackedVector2Array(0.0, 0.0, 0.5, 0.015, 1.0, 0.055, 1.5, 0.105, 2.0, 0.145, 2.5, 0.16, 3.0, 0.145, 3.5, 0.105, 4.0, 0.055, 4.5, 0.015, 5.0, 0.0, 5.5, 0.015, 6.0, 0.055, 6.5, 0.105, 7.0, 0.145, 7.5, 0.16, 8.0, 0.145, 8.5, 0.105, 9.0, 0.055, 9.5, 0.015, 10.0, 0.0, 10.5, 0.015, 11.0, 0.055, 11.5, 0.105, 12.0, 0.145, 12.5, 0.16, 13.0, 0.145, 13.5, 0.105, 14.0, 0.055, 14.5, 0.015, 15.0, 0.0, 15.5, 0.015, 16.0, 0.055, 16.5, 0.105, 17.0, 0.145, 17.5, 0.16, 18.0, 0.145, 18.5, 0.105, 19.0, 0.055, 19.5, 0.015, 20.0, 0.0, 20.5, 0.015, 21.0, 0.055, 21.5, 0.105, 22.0, 0.145, 22.5, 0.16, 23.0, 0.145, 23.5, 0.105, 24.0, 0.055, 24.5, 0.015, 25.0, 0.0, 25.5, 0.015, 26.0, 0.055, 26.5, 0.105, 27.0, 0.145, 27.5, 0.16, 28.0, 0.145, 28.5, 0.105, 29.0, 0.055, 29.5, 0.015, 30.0, 0.0, 30.5, 0.015, 31.0, 0.055, 31.5, 0.105, 32.0, 0.145, 32.5, 0.16, 33.0, 0.145, 33.5, 0.105, 34.0, 0.055, 34.5, 0.015, 35.0, 0.0, 35.5, 0.015, 36.0, 0.055, 36.5, 0.105, 37.0, 0.145, 37.5, 0.16, 38.0, 0.145, 38.5, 0.105, 39.0, 0.055, 39.5, 0.015, 40.0, 0.0, 40.5, 0.015, 41.0, 0.055, 41.5, 0.105, 42.0, 0.145, 42.5, 0.16, 43.0, 0.145, 43.5, 0.105, 44.0, 0.055, 44.5, 0.015, 45.0, 0.0, 45.5, 0.015, 46.0, 0.055, 46.5, 0.105, 47.0, 0.145, 47.5, 0.16, 48.0, 0.145, 48.5, 0.105, 49.0, 0.055, 49.5, 0.015, 50.0, 0.0, 50, -0.5, 0, -0.5)
+depth = 8.0
+material = SubResource("dirt")
+
+[node name="Spots" type="Node3D" parent="."]
+
+[node name="Flat" type="Marker3D" parent="Spots"]
+transform = Transform3D(1.0, 0.0, 0.0, 0, 1.0, -0.0, -0.0, 0.0, 1.0, 0, 0, 0)
+
+[node name="Curve" type="Marker3D" parent="Spots"]
+transform = Transform3D(0.707107, -0.0, -0.707107, 0, 1.0, -0.0, 0.707107, 0.0, 0.707107, 7.029437, 0, -116.970563)
+
+[node name="Ramp" type="Marker3D" parent="Spots"]
+transform = Transform3D(0.0, -0.242536, -0.970143, 0, 0.970143, -0.242536, 1.0, 0.0, 0.0, 44, 2.2, -124)
+
+[node name="Dirt" type="Marker3D" parent="Spots"]
+transform = Transform3D(0.573576, -0.0, -0.819152, 0, 1.0, -0.0, 0.819152, 0.0, 0.573576, 112, 0.16, -124)

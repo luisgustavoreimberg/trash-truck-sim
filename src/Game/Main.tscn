@@ -1,6 +1,36 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://Main.cs" id="1"]
+[ext_resource type="Script" path="res://Main.cs" id="script"]
+[ext_resource type="PackedScene" path="res://Track/TestTrack.tscn" id="track"]
+[ext_resource type="PackedScene" path="res://Truck/Truck.tscn" id="truck"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+tonemap_mode = 2
 
 [node name="Main" type="Node3D"]
-script = ExtResource("1")
+script = ExtResource("script")
+TruckScene = ExtResource("truck")
+
+[node name="TestTrack" parent="." instance=ExtResource("track")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-50, 35, 0)
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="."]
+
+[node name="Readout" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 16.0
+theme_override_constants/outline_size = 6
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
