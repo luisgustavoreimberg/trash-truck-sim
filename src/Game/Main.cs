@@ -71,7 +71,7 @@ public partial class Main : Node3D
     public override void _PhysicsProcess(double delta)
     {
         var truck = _truck!;
-        truck.PayloadKg = _isFull ? truck.Spec.PayloadCapacityKg : 0;
+        truck.PayloadKg = ChosenPayload(truck);
         var steering = Pressed(Key.D, Key.Right) - Pressed(Key.A, Key.Left);
         truck.Commands = new(
             Throttle: Pressed(Key.W, Key.Up),
@@ -96,11 +96,13 @@ public partial class Main : Node3D
             + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h   Marcha: {GearLabel(truck.Powertrain.Gear)}   "
             + $"Câmbio: {(_manualGear is null ? "automático" : "manual")}   Motor: {truck.Powertrain.EngineRpm:0} rpm   "
             + $"Peso: {truck.Mass:0} kg\n\n"
-            + "Compressão, carga, velocidade da banda e piso por roda\n" + string.Join("\n", wheels);
+            + "Compressão, força no piso, velocidade da banda e piso por roda\n" + string.Join("\n", wheels);
     }
 
     // Whole number, so a parked truck does not read as "-0".
     private static int KmPerHour(float metersPerSecond) => Mathf.RoundToInt(metersPerSecond * 3.6f);
+
+    private float ChosenPayload(Truck truck) => _isFull ? truck.Spec.PayloadCapacityKg : 0;
 
     private static string GearLabel(int gear) => gear switch { < 0 => "ré", 0 => "neutro", _ => $"{gear}ª" };
 
@@ -116,7 +118,7 @@ public partial class Main : Node3D
         var spot = GetNode<Marker3D>($"TestTrack/Spots/{spotName}");
         _truck = TruckScene.Instantiate<Truck>();
         _truck.Transform = spot.GlobalTransform.Translated(Vector3.Up);
-        _truck.PayloadKg = _isFull ? _truck.Spec.PayloadCapacityKg : 0;
+        _truck.PayloadKg = ChosenPayload(_truck);
         AddChild(_truck);
         GetNode<EngineSound>("EngineSound").Truck = _truck;
         _reverse = false;

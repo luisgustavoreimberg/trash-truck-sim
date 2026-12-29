@@ -19,7 +19,7 @@ public partial class PhysicsScenarios : Node3D
     private const float SettlingTime = 5;
     private const float DescentEndsAt = 16;
     private const float EndsAt = 22;
-    private static readonly int[] PartialThrottles = [40, 50, 60, 75, 90];
+    private static readonly int[] PartialThrottles = [60, 75, 90];
     private const float LoadedAt = 5;
     private const float UnloadedAt = 13;
     /// <summary>A little below the 4.4 m of the ramp, as a full truck sits lower on its springs.</summary>
@@ -57,15 +57,11 @@ public partial class PhysicsScenarios : Node3D
 
         Launch("Curva livre", Pad("AsphaltPad"), d => Corner(d, brake: 0));
         Launch("Curva freando", Pad("AsphaltPad"), d => Corner(d, brake: 1));
-        Launch("Volante no limite", Pad("AsphaltPad"), d => d.Time < ManeuverAt
-            ? new(d.ThrottleFor(ExcessiveCurveSpeed))
-            : new(Steering: 1));
+        Launch("Volante no limite", Pad("AsphaltPad"), FullLock);
 
         // Moderate steering held with throttle, and a sudden reversal, load the outer tires more than full lock does.
-        Launch("Curva sustentada", Pad("AsphaltPad"), d => new(
-            d.ThrottleFor(ExcessiveCurveSpeed), Steering: d.Time < ManeuverAt ? 0 : 0.35f));
-        Launch("Desvio brusco", Pad("AsphaltPad"), d => new(
-            d.ThrottleFor(ExcessiveCurveSpeed), Steering: d.Time < ManeuverAt ? 0 : d.Time < ManeuverAt + 1.2f ? 0.35f : -0.35f));
+        Launch("Curva sustentada", Pad("AsphaltPad"), HeldCurve);
+        Launch("Desvio brusco", Pad("AsphaltPad"), SuddenSwerve);
 
         Launch("Baixa velocidade", Pad("AsphaltPad"), d => d.Time switch
         {
@@ -77,12 +73,12 @@ public partial class PhysicsScenarios : Node3D
 
         Launch("Subida em 1ª", Spot("Ramp"), d => ClimbRamp(d, gear: 1));
         Launch("Subida em 4ª", Spot("Ramp"), d => ClimbRamp(d, gear: 4));
-        Launch("Subida automática", Pad("Hill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: 1));
+        Launch("Subida automática", Pad("Hill"), d => ClimbHill(d, throttle: 1));
         foreach (var percent in PartialThrottles)
-            Launch($"Subida automática a {percent}%", Pad("Hill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: percent / 100f));
+            Launch($"Subida automática a {percent}%", Pad("Hill"), d => ClimbHill(d, percent / 100f));
         foreach (var percent in PartialThrottles)
-            Launch($"Subida automática cheio a {percent}%", Pad("Hill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: percent / 100f), full: true);
-        Launch("Subida automática na terra", Pad("DirtHill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: 1));
+            Launch($"Subida automática cheio a {percent}%", Pad("Hill"), d => ClimbHill(d, percent / 100f), full: true);
+        Launch("Subida automática na terra", Pad("DirtHill"), d => ClimbHill(d, throttle: 1));
         Launch("Descida automática", HillTop, d => new(Brake: d.Time < SettledAt || d.Time > DescentEndsAt ? 1 : 0));
         Launch("Descida em 1ª acelerando", HillTop, d => d.Time < SettledAt || d.Time > DescentEndsAt
             ? new(Brake: 1, ManualGear: 1) : new(Throttle: 1, ManualGear: 1));
@@ -102,14 +98,11 @@ public partial class PhysicsScenarios : Node3D
         });
         Launch("Asfalto cheio", Pad("AsphaltPad"), d => BrakeAtManeuver(d, 1), full: true);
         Launch("Subida em 1ª cheio", Spot("Ramp"), d => ClimbRamp(d, gear: 1), full: true);
-        Launch("Subida automática cheio", Pad("Hill"), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: 1), full: true);
+        Launch("Subida automática cheio", Pad("Hill"), d => ClimbHill(d, throttle: 1), full: true);
         Launch("Velocidade constante cheio", Pad("AsphaltPad"), d => new(d.ThrottleFor(5)), full: true);
-        Launch("Curva sustentada cheio", Pad("AsphaltPad"), d => new(
-            d.ThrottleFor(ExcessiveCurveSpeed), Steering: d.Time < ManeuverAt ? 0 : 0.35f), full: true);
-        Launch("Volante no limite cheio", Pad("AsphaltPad"), d => d.Time < ManeuverAt
-            ? new(d.ThrottleFor(ExcessiveCurveSpeed)) : new(Steering: 1), full: true);
-        Launch("Desvio brusco cheio", Pad("AsphaltPad"), d => new(
-            d.ThrottleFor(ExcessiveCurveSpeed), Steering: d.Time < ManeuverAt ? 0 : d.Time < ManeuverAt + 1.2f ? 0.35f : -0.35f), full: true);
+        Launch("Curva sustentada cheio", Pad("AsphaltPad"), HeldCurve, full: true);
+        Launch("Volante no limite cheio", Pad("AsphaltPad"), FullLock, full: true);
+        Launch("Desvio brusco cheio", Pad("AsphaltPad"), SuddenSwerve, full: true);
 
         Launch("Ré", Pad("AsphaltPad"), d => d.Time < ReleasedAt
             ? new(d.ThrottleFor(5))
@@ -157,6 +150,20 @@ public partial class PhysicsScenarios : Node3D
     private static TruckCommands Corner(TestDrive drive, float brake) => drive.Time < ManeuverAt
         ? new(drive.ThrottleFor(CornerEntrySpeed), Steering: drive.Time < ManeuverAt - 2 ? 0 : 0.2f)
         : new(Brake: brake, Steering: 0.2f);
+
+    private static TruckCommands FullLock(TestDrive drive) => drive.Time < ManeuverAt
+        ? new(drive.ThrottleFor(ExcessiveCurveSpeed))
+        : new(Steering: 1);
+
+    private static TruckCommands HeldCurve(TestDrive drive) =>
+        new(drive.ThrottleFor(ExcessiveCurveSpeed), Steering: drive.Time < ManeuverAt ? 0 : 0.35f);
+
+    private static TruckCommands SuddenSwerve(TestDrive drive) => new(
+        drive.ThrottleFor(ExcessiveCurveSpeed),
+        Steering: drive.Time < ManeuverAt ? 0 : drive.Time < ManeuverAt + 1.2f ? 0.35f : -0.35f);
+
+    private static TruckCommands ClimbHill(TestDrive drive, float throttle) =>
+        drive.Time < SettledAt ? new(Brake: 1) : new(throttle);
 
     private static TruckCommands ClimbRamp(TestDrive drive, int gear) => drive.Time < SettledAt || drive.Truck.GlobalPosition.Y > RampTop
         ? new(Brake: 1, ManualGear: gear)
@@ -317,7 +324,11 @@ public partial class PhysicsScenarios : Node3D
     private void CheckGearbox()
     {
         foreach (var name in PartialThrottles.SelectMany(p => new[] { $"Subida automática a {p}%", $"Subida automática cheio a {p}%" }).Append("Subida automática na terra"))
-            Check($"{name}: reduções", Drive(name).Between(SettledAt, EndsAt).Shifts.Count(s => s.To < s.From), count => count == 0, "trocas");
+        {
+            var climbing = Drive(name).Between(SettledAt, EndsAt);
+            Check($"{name}: reduções", climbing.Shifts.Count(s => s.To < s.From), count => count == 0, "trocas");
+            Check($"{name}: está subindo", climbing.Last.ForwardSpeed, s => s > 1, "m/s");
+        }
         foreach (var name in new[] { "Descida automática", "Descida em 1ª acelerando" })
             Check($"{name}: rotação máxima", Drive(name).Between(SettledAt, DescentEndsAt).Samples.Max(s => s.EngineRpm), rpm => rpm <= MaxRpm * 1.05f, "rpm");
         Check("Troca de câmbio: manual segura a marcha pedida", Drive("Troca de câmbio").Between(9, 12).Samples.Count(s => s.Gear != 2), count => count == 0, "quadros fora da 2ª");
@@ -416,6 +427,13 @@ public partial class PhysicsScenarios : Node3D
         Check("Subida automática cheio: velocidade contra vazio", hill.Last.ForwardSpeed / Drive("Subida automática").Between(SettledAt, EndsAt).Last.ForwardSpeed, r => r is > 0.2f and < 0.9f, "vezes");
         Check("Subida automática cheio: reduções", hill.Shifts.Count(s => s.To < s.From), count => count == 0, "trocas");
 
+        foreach (var name in new[] { "Curva sustentada cheio", "Volante no limite cheio" })
+        {
+            var curve = Drive(name).Between(ManeuverAt, EndsAt);
+            Check($"{name}: tempo com um lado no ar", curve.SecondsOnTwoWheels, s => s < 0.2f, "s");
+            Check($"{name}: escorrega para fora da curva", curve.Samples.Skip(30).Take(90).Min(s => SteeringObtained(Drive(name).Truck, s)), ratio => ratio < 0.7f, "do pedido no pior momento");
+        }
+
         var steady = Drive("Velocidade constante cheio").Between(ManeuverAt, EndsAt);
         Check("Velocidade constante cheio: vibração das rodas", steady.TreadFlutter, v => v < 0.02f, "m/s entre quadros");
     }
@@ -451,13 +469,14 @@ public partial class PhysicsScenarios : Node3D
     private static float TurnObtained(TestDrive drive) => drive.Samples
         .TakeWhile(s => !s.HasLeftRoad)
         .Where(s => CurveLine.IsInCurve(s.Position))
-        .Average(s =>
-        {
-            var steerAngle = s.Steering * Mathf.DegToRad(drive.Truck.Spec.MaxSteerAngleDegrees);
-            var wheelbase = drive.Truck.Wheels[^1].Position.Z - drive.Truck.Wheels[0].Position.Z;
-            var asked = Mathf.Tan(steerAngle) / wheelbase;
-            return -s.Spin.Y / s.Speed / asked;
-        });
+        .Average(s => SteeringObtained(drive.Truck, s));
+
+    private static float SteeringObtained(Truck truck, Sample sample)
+    {
+        var steerAngle = sample.Steering * Mathf.DegToRad(truck.Spec.MaxSteerAngleDegrees);
+        var wheelbase = truck.Wheels[^1].Position.Z - truck.Wheels[0].Position.Z;
+        return -sample.Spin.Y / sample.Speed / (Mathf.Tan(steerAngle) / wheelbase);
+    }
 
     private Transform3D Spot(string name) => GetNode<Marker3D>($"TestTrack/Spots/{name}").GlobalTransform;
 

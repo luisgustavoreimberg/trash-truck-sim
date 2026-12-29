@@ -4,7 +4,7 @@
 
 **Blocked by:** [02: Chassi e suspensão](02-chassi-e-suspensao.md)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Tarefa no roadmap:** T06 · 3 pontos · Sessão principal
 
@@ -12,8 +12,8 @@
 
 ## Critérios de aceite
 
-- [ ] A carga altera a massa e o centro de gravidade
-- [ ] A suspensão cede mais com o caminhão cheio
-- [ ] Um controle de depuração alterna entre vazio e cheio sem reiniciar a pista
-- [ ] Mudar a carga com o caminhão parado não provoca saltos
-- [ ] Cheio, em asfalto plano, o caminhão escorrega antes de tombar, e as rodas não vibram
+- [x] A carga altera a massa e o centro de gravidade
+- [x] A suspensão cede mais com o caminhão cheio
+- [x] Um controle de depuração alterna entre vazio e cheio sem reiniciar a pista
+- [x] Mudar a carga com o caminhão parado não provoca saltos
+- [x] Cheio, em asfalto plano, o caminhão escorrega antes de tombar, e as rodas não vibram

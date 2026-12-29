@@ -51,7 +51,8 @@ public sealed class Powertrain(Truck truck)
             return default;
         }
 
-        var slippingRpm = Mathf.Lerp(Spec.IdleRpm, Spec.LaunchRpm, Throttle);
+        // Only the gears made to pull away slip the clutch. In the others it would hide a lack of torque.
+        var slippingRpm = Gear is 1 or < 0 ? Mathf.Lerp(Spec.IdleRpm, Spec.LaunchRpm, Throttle) : Spec.IdleRpm;
         var isTied = shaftRpm >= slippingRpm;
         if (isTied) EngineRpm = shaftRpm;
         else RevTowards(slippingRpm, delta);

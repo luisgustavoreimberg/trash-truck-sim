@@ -114,6 +114,10 @@ public sealed class Recording(IReadOnlyList<Sample> samples)
     public float WheelTravelRange => Enumerable.Range(0, First.Wheels.Length)
         .Max(i => samples.Max(s => s.Wheels[i].Compression) - samples.Min(s => s.Wheels[i].Compression));
 
+    /// <summary>Time with two or more wheels off the ground.</summary>
+    public float SecondsOnTwoWheels => samples.Zip(samples.Skip(1))
+        .Where(pair => pair.First.Wheels.Count(w => w.Load <= 0) >= 2).Sum(pair => pair.Second.Time - pair.First.Time);
+
     /// <summary>Largest jump in the tread speed of a wheel from one physics tick to the next, in m/s.</summary>
     public float TreadFlutter => samples.Zip(samples.Skip(1))
         .Max(pair => pair.First.Wheels.Zip(pair.Second.Wheels, (a, b) => Math.Abs(b.TreadSpeed - a.TreadSpeed)).Max());

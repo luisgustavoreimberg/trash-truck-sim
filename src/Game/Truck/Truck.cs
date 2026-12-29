@@ -16,8 +16,10 @@ public partial class Truck : RigidBody3D
     /// <summary>Stay in effect until replaced. Players and tests drive only through here.</summary>
     public TruckCommands Commands { get; set; }
 
-    /// <summary>Weight the truck is to carry. The truck takes it on, or lets it go, over a moment.</summary>
+    /// <summary>Weight the truck is to carry, up to its capacity. It comes on, or off, over a moment.</summary>
     public float PayloadKg { get; set; }
+
+    private float TargetPayloadKg => Mathf.Clamp(PayloadKg, 0, Spec.PayloadCapacityKg);
 
     /// <summary>In m/s, negative when moving backwards.</summary>
     public float ForwardSpeed => -LinearVelocity.Dot(GlobalBasis.Z);
@@ -25,7 +27,7 @@ public partial class Truck : RigidBody3D
     public override void _Ready()
     {
         CenterOfMassMode = CenterOfMassModeEnum.Custom;
-        Carry(PayloadKg);
+        Carry(TargetPayloadKg);
         Wheels = GetChildren().OfType<Wheel>().ToList();
         Powertrain = new Powertrain(this);
     }
@@ -36,8 +38,8 @@ public partial class Truck : RigidBody3D
         var brake = Mathf.Clamp(Commands.Brake, 0, 1);
         var drive = Powertrain.Step((float)delta);
 
-        if (_carriedKg != PayloadKg)
-            Carry(Mathf.MoveToward(_carriedKg, PayloadKg, Spec.PayloadChangeRate * (float)delta));
+        if (_carriedKg != TargetPayloadKg)
+            Carry(Mathf.MoveToward(_carriedKg, TargetPayloadKg, Spec.PayloadChangeRate * (float)delta));
 
         foreach (var wheel in Wheels)
         {
