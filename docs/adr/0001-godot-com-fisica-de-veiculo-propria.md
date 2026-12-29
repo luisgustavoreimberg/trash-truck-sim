@@ -4,5 +4,6 @@ O jogo usa Godot 4.8 com C#, e não Unity 6, porque é gratuito, de código aber
 
 ## Consequences
 
+- O motor de física é o Jolt, padrão do Godot para projetos 3D novos.
 - A física do caminhão é o maior risco técnico da v0.1, então um protótipo dela é a primeira tarefa. Se a direção não convencer, a engine é reavaliada antes de construir o resto.
 - C# no Godot 4 não exporta para navegador. Isso é aceitável, porque o alvo é PC Windows.

@@ -2,11 +2,11 @@
 
 Todas as versões do jogo, do protótipo ao lançamento. Este arquivo mostra versões, pontos e progresso. Os detalhes de cada tarefa ficam na spec e nos tickets da versão. Os termos seguem o [glossário](../../GLOSSARY.md).
 
-**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. Próximo passo: T01.
+**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 concluída. Próximo passo: T02 (T13 pode andar em paralelo).
 
 | Versão | Entrega | Situação |
 |---|---|---|
-| [v0.1](#v01-dirigir-e-coletar) | Protótipo da física, vilarejo, coleta, descarga, dinheiro e XP | Pronta para iniciar |
+| [v0.1](#v01-dirigir-e-coletar) | Protótipo da física, vilarejo, coleta, descarga, dinheiro e XP | Em andamento |
 | [v0.2](#v02-economia-básica) | Combustível, desgaste, oficina, empréstimo e jogo salvo | Não iniciada |
 | [v0.3](#v03-frota) | Categorias de caminhão, compra e venda, entulho | Não iniciada |
 | [v0.4](#v04-serviços) | Rotas, linhas e serviços avulsos | Não iniciada |
@@ -71,9 +71,9 @@ Na sessão principal, vale o modelo que estiver ativo nela.
 
 Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da versão só começa depois da aprovação em T09, com uma exceção: T13, que é regra pura do núcleo e não depende da física.
 
-- [ ] [**T01 · Preparar o projeto**](../../.scratch/v0.1/issues/01-preparar-projeto.md) · 2 pontos · depende de: nenhuma
-  - [ ] (1) Instalar o Godot 4.8 .NET e configurar o `.gitignore`
-  - [ ] (1) Criar os projetos do núcleo, do jogo e dos testes, com um teste passando
+- [x] [**T01 · Preparar o projeto**](../../.scratch/v0.1/issues/01-preparar-projeto.md) · 2 pontos · depende de: nenhuma
+  - [x] (1) Instalar o Godot 4.8 .NET e configurar o `.gitignore`
+  - [x] (1) Criar os projetos do núcleo, do jogo e dos testes, com um teste passando
 - [ ] [**T02 · Chassi e suspensão**](../../.scratch/v0.1/issues/02-chassi-e-suspensao.md) · 5 pontos · depende de: T01
   - [ ] (3) Suspensão por raycast em cada roda, com mola e amortecedor
   - [ ] (2) Pista de testes com reta, curva, rampa e terra
