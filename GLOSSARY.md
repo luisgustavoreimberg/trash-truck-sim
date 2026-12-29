@@ -40,6 +40,10 @@ _Avoid_: Centro de coleta, usina
 Fechamento visível, sinalizado como "em obras", no ponto em que uma via ainda não tem continuação. É o único modo de encerrar uma via inacabada.
 _Avoid_: Parede invisível, limite do mapa
 
+**Piso** (`Surface`):
+Material de uma via ou terreno, como asfalto, terra ou grama, que determina a aderência dos pneus.
+_Avoid_: Chão, terreno, superfície
+
 ### Recipientes e carga
 
 **Lixeira** (`Bin`):

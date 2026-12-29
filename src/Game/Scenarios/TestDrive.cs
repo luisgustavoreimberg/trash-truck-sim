@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace TrashTruck.Game;
+
+/// <summary>One truck driven by a script through the player's commands, with everything it did on record.</summary>
+public sealed class TestDrive
+{
+    private readonly Func<TestDrive, TruckCommands> _driver;
+    private readonly List<Sample> _samples = [];
+
+    /// <param name="driver">Asked every physics tick what to do next.</param>
+    public TestDrive(string name, Truck truck, Func<TestDrive, TruckCommands> driver)
+    {
+        Name = name;
+        Truck = truck;
+        _driver = driver;
+        // Trucks touch the ground but not each other, so many can share the same place.
+        truck.CollisionLayer = 0;
+    }
+
+    public string Name { get; }
+    public Truck Truck { get; }
+    public float Time { get; private set; }
+    public IReadOnlyList<Sample> Samples => _samples;
+
+    public void Advance(float delta)
+    {
+        Time += delta;
+        _samples.Add(Sample.Of(Truck, Time));
+        Truck.Commands = _driver(this);
+    }
+
+    public Recording Between(float from, float to) => new([.. _samples.Where(s => s.Time >= from && s.Time < to)]);
+
+    /// <summary>Everything from the given moment until the truck first stops.</summary>
+    public Recording UntilStop(float from) =>
+        new([.. _samples.Where(s => s.Time >= from).TakeWhile(s => s.Speed > 0.05f)]);
+
+    /// <summary>Throttle that brings the truck to a speed and keeps it there.</summary>
+    public float ThrottleFor(float speed) => Mathf.Clamp((speed - Truck.ForwardSpeed) * 3, 0, 1);
+}
+
+public readonly record struct WheelSample(float Load, float Compression, float TreadSpeed, bool IsFront, Surface? Surface);
+
+public readonly record struct Sample(
+    float Time, Vector3 Position, Basis Basis, Vector3 Velocity, Vector3 Spin, float Steering, WheelSample[] Wheels)
+{
+    public static Sample Of(Truck truck, float time) => new(
+        time, truck.GlobalPosition, truck.GlobalBasis, truck.LinearVelocity, truck.AngularVelocity,
+        truck.Commands.Steering,
+        [.. truck.Wheels.Select(w => new WheelSample(
+            w.LoadNewtons, w.Compression, w.AngularVelocity * truck.Spec.WheelRadius, w.Steers, w.Surface))]);
+
+    public float Speed => Velocity.Length();
+    public float ForwardSpeed => -Velocity.Dot(Basis.Z);
+    public bool IsOnRoad => Wheels.All(w => w.Surface is { IsRoad: true });
+    /// <summary>Some wheel touches ground that is not road. A wheel lifted by the curve does not count.</summary>
+    public bool HasLeftRoad => Wheels.Any(w => w.Surface is { IsRoad: false });
+    public bool IsFinite => Position.IsFinite() && Basis.IsFinite() && Velocity.IsFinite() && Spin.IsFinite()
+        && Wheels.All(w => float.IsFinite(w.Load + w.Compression + w.TreadSpeed));
+
+    /// <summary>Average compression of the rear wheels minus that of the front ones.</summary>
+    public float RearSag => Wheels.Where(w => !w.IsFront).Average(w => w.Compression)
+        - Wheels.Where(w => w.IsFront).Average(w => w.Compression);
+}
+
+/// <summary>A stretch of a test drive.</summary>
+public sealed class Recording(IReadOnlyList<Sample> samples)
+{
+    public IReadOnlyList<Sample> Samples => samples;
+    public Sample First => samples[0];
+    public Sample Last => samples[^1];
+
+    public float MinWheelLoad => samples.Min(s => s.Wheels.Min(w => w.Load));
+    public float TopSpeed => samples.Max(s => s.Speed);
+    public float TopSpin => samples.Max(s => s.Spin.Length());
+
+    /// <summary>Farthest horizontal distance from where the stretch began.</summary>
+    public float Drift => samples.Max(s => Flat(s.Position - First.Position).Length());
+
+    public float RotationRangeDegrees => samples.Max(s =>
+        Mathf.RadToDeg(s.Basis.GetRotationQuaternion().AngleTo(First.Basis.GetRotationQuaternion())));
+
+    /// <summary>Largest movement of any single wheel, which also exposes pitch and roll oscillation.</summary>
+    public float WheelTravelRange => Enumerable.Range(0, First.Wheels.Length)
+        .Max(i => samples.Max(s => s.Wheels[i].Compression) - samples.Min(s => s.Wheels[i].Compression));
+
+    /// <summary>How much faster than the truck the fastest tread runs, in m/s.</summary>
+    public float TopWheelspin => samples.Max(s => s.Wheels.Max(w => w.TreadSpeed - s.ForwardSpeed));
+
+    public float MaxTiltDegreesFrom(Vector3 up) => samples.Max(s => Mathf.RadToDeg(s.Basis.Y.AngleTo(up)));
+
+    /// <summary>Turn of the direction of travel per meter travelled, in rad/m. Unlike yaw rate, it does not fall just because the truck slowed down.</summary>
+    public float PathCurvature
+    {
+        get
+        {
+            var turned = Mathf.Abs(Flat(First.Velocity).AngleTo(Flat(Last.Velocity)));
+            var travelled = samples.Zip(samples.Skip(1), (a, b) => Flat(b.Position - a.Position).Length()).Sum();
+            return turned / travelled;
+        }
+    }
+
+    public static Vector2 Flat(Vector3 v) => new(v.X, v.Z);
+}

@@ -5,7 +5,7 @@ using TrashTruck.Core;
 
 namespace TrashTruck.Game;
 
-/// <summary>Physics prototype: drops the truck on a spot of the test track and shows its suspension.</summary>
+/// <summary>Physics prototype: lets the player drive on the test track and shows what each wheel is doing.</summary>
 public partial class Main : Node3D
 {
     [Export] public PackedScene TruckScene { get; set; } = null!;
@@ -17,6 +17,9 @@ public partial class Main : Node3D
         ["RearLeft"] = "Traseira esquerda",
         ["RearRight"] = "Traseira direita",
     };
+
+    /// <summary>Provisional until T08: how fast the keys turn the steering, in full turns to one side per second.</summary>
+    private const float SteeringRate = 2;
 
     private Truck? _truck;
     private Camera3D _camera = null!;
@@ -47,13 +50,38 @@ public partial class Main : Node3D
         if (spot is not null) DropTruckAt(spot);
     }
 
+    public override void _PhysicsProcess(double delta)
+    {
+        var truck = _truck!;
+        var steering = Pressed(Key.D, Key.Right) - Pressed(Key.A, Key.Left);
+        truck.Commands = new(
+            Throttle: Pressed(Key.W, Key.Up),
+            Brake: Pressed(Key.S, Key.Down),
+            Steering: Mathf.MoveToward(truck.Commands.Steering, steering, SteeringRate * (float)delta));
+
+        PlaceCamera(1 - Mathf.Exp(-5 * (float)delta));
+    }
+
     public override void _Process(double delta)
     {
-        var wheels = _truck!.Wheels.Select(w =>
-            $"{WheelLabels[w.Name]}: {w.Compression * 100:0.0} cm, {w.LoadNewtons / 1000:0.0} kN");
-        _readout.Text = "Soltar o caminhão: 1 plano   2 curva   3 rampa   4 terra\n\n"
-            + "Compressão e carga por roda\n" + string.Join("\n", wheels);
+        var truck = _truck!;
+        var wheels = truck.Wheels.Select(w =>
+            $"{WheelLabels[w.Name]}: {w.Compression * 100:0.0} cm, {w.LoadNewtons / 1000:0.0} kN, "
+            + $"{KmPerHour(w.AngularVelocity * truck.Spec.WheelRadius)} km/h, {GroundLabel(w)}");
+        _readout.Text = "Dirigir: W/S ou setas aceleram e freiam, A/D ou setas viram. Sem freio, o caminhão desce a rampa.\n"
+            + "Soltar o caminhão: 1 plano   2 curva   3 rampa   4 terra\n\n"
+            + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h\n\n"
+            + "Compressão, carga, velocidade da banda e piso por roda\n" + string.Join("\n", wheels);
     }
+
+    // Whole number, so a parked truck does not read as "-0".
+    private static int KmPerHour(float metersPerSecond) => Mathf.RoundToInt(metersPerSecond * 3.6f);
+
+    private static string GroundLabel(Wheel wheel) =>
+        !wheel.IsColliding() ? "no ar" : wheel.Surface?.DisplayName ?? "piso sem tipo";
+
+    private static float Pressed(Key letter, Key arrow) =>
+        Input.IsKeyPressed(letter) || Input.IsKeyPressed(arrow) ? 1 : 0;
 
     private void DropTruckAt(string spotName)
     {
@@ -62,8 +90,16 @@ public partial class Main : Node3D
         _truck = TruckScene.Instantiate<Truck>();
         _truck.Transform = spot.GlobalTransform.Translated(Vector3.Up);
         AddChild(_truck);
+        PlaceCamera(1);
+    }
 
-        _camera.Position = spot.GlobalPosition + spot.GlobalBasis.X * 9 - spot.GlobalBasis.Z * 4 + Vector3.Up * 3;
-        _camera.LookAt(spot.GlobalPosition + Vector3.Up);
+    /// <summary>Behind the truck, following its heading but not its roll and pitch.</summary>
+    /// <param name="weight">1 jumps straight into place, less glides towards it.</param>
+    private void PlaceCamera(float weight)
+    {
+        var backwards = _truck!.GlobalBasis.Z.Slide(Vector3.Up).Normalized();
+        var target = _truck.GlobalPosition + backwards * 9 + Vector3.Up * 4;
+        _camera.Position = _camera.Position.Lerp(target, weight);
+        _camera.LookAt(_truck.GlobalPosition + Vector3.Up);
     }
 }
