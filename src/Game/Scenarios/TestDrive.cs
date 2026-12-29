@@ -51,7 +51,7 @@ public readonly record struct Sample(
 {
     public static Sample Of(Truck truck, float time) => new(
         time, truck.GlobalPosition, truck.GlobalBasis, truck.LinearVelocity, truck.AngularVelocity,
-        truck.Commands.Steering, truck.Powertrain.Gear, truck.Powertrain.EngineRpm, truck.Powertrain.Load,
+        truck.Commands.Steering, truck.Powertrain.Gear, truck.Powertrain.EngineRpm, truck.Powertrain.EngineLoad,
         [.. truck.Wheels.Select(w => new WheelSample(
             w.LoadNewtons, w.Compression, w.AngularVelocity * truck.Spec.WheelRadius, w.Steers, w.Surface))]);
 
@@ -80,7 +80,7 @@ public sealed class Recording(IReadOnlyList<Sample> samples)
     public float TopSpin => samples.Max(s => s.Spin.Length());
 
     /// <summary>Gear changes, in order. A lower gear after a higher one is a downshift.</summary>
-    public IReadOnlyList<(int From, int To)> Shifts => [.. samples.Zip(samples.Skip(1), (a, b) => (From: a.Gear, To: b.Gear))
+    public IReadOnlyList<(int From, int To, float Time)> Shifts => [.. samples.Zip(samples.Skip(1), (a, b) => (From: a.Gear, To: b.Gear, b.Time))
         .Where(shift => shift.From != shift.To)];
 
     /// <summary>Average forward acceleration while the engine runs within a range, in m/s².</summary>

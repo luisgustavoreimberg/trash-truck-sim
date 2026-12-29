@@ -7,18 +7,20 @@ namespace TrashTruck.Game;
 /// rattle, coloured by the fixed resonances of the engine and exhaust. Speed and load glide to their targets, so
 /// changing them never clicks.
 /// </summary>
-public sealed class EngineSynth(float sampleRate)
+public sealed class EngineSynth
 {
+    public const int SampleRate = 22050;
+
     private const int Cylinders = 4;
     private const float GlideSeconds = 0.04f;
 
     /// <summary>Slightly uneven cylinders, as in a real engine. Even ones sound like an organ pipe.</summary>
     private static readonly float[] CylinderStrength = [1, 0.93f, 1.04f, 0.96f];
 
-    private readonly float _glide = 1 - MathF.Exp(-1 / (GlideSeconds * sampleRate));
-    private readonly Resonator _exhaust = new(sampleRate, frequency: 95, sharpness: 1.2f);
-    private readonly Resonator _block = new(sampleRate, frequency: 320, sharpness: 1.5f);
-    private readonly Resonator _rattle = new(sampleRate, frequency: 1500, sharpness: 1.5f);
+    private readonly float _glide = 1 - MathF.Exp(-1 / (GlideSeconds * SampleRate));
+    private readonly Resonator _exhaust = new(frequency: 95, sharpness: 1.2f);
+    private readonly Resonator _block = new(frequency: 320, sharpness: 1.5f);
+    private readonly Resonator _rattle = new(frequency: 1500, sharpness: 1.5f);
     private readonly Random _random = new(1);
 
     private float _rpm;
@@ -31,7 +33,7 @@ public sealed class EngineSynth(float sampleRate)
     {
         _rpm += (targetRpm - _rpm) * _glide;
         _load += (targetLoad - _load) * _glide;
-        _cycle = (_cycle + _rpm / 120 * Cylinders / sampleRate) % Cylinders;
+        _cycle = (_cycle + _rpm / 120 * Cylinders / SampleRate) % Cylinders;
 
         var cylinder = (int)_cycle;
         var sinceFiring = _cycle - cylinder;
@@ -51,9 +53,9 @@ public sealed class EngineSynth(float sampleRate)
         private readonly float _input, _feedback1, _feedback2;
         private float _in1, _in2, _out1, _out2;
 
-        public Resonator(float sampleRate, float frequency, float sharpness)
+        public Resonator(float frequency, float sharpness)
         {
-            var angle = MathF.Tau * frequency / sampleRate;
+            var angle = MathF.Tau * frequency / SampleRate;
             var alpha = MathF.Sin(angle) / (2 * sharpness);
             _input = alpha / (1 + alpha);
             _feedback1 = 2 * MathF.Cos(angle) / (1 + alpha);

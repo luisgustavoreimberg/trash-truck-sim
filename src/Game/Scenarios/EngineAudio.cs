@@ -7,7 +7,7 @@ namespace TrashTruck.Game;
 /// <summary>Engine sound rendered without an audio device, with the measurements the scenarios need.</summary>
 public sealed class EngineAudio(float[] samples)
 {
-    private const int SampleRate = 22050;
+    private const int SampleRate = EngineSynth.SampleRate;
 
     public float Loudness => MathF.Sqrt(samples.Average(s => s * s));
     public float Peak => samples.Max(MathF.Abs);
@@ -32,7 +32,7 @@ public sealed class EngineAudio(float[] samples)
 
     public static EngineAudio Steady(float rpm, float load)
     {
-        var synth = new EngineSynth(SampleRate);
+        var synth = new EngineSynth();
         for (var i = 0; i < SampleRate; i++) synth.Next(rpm, load);
         return new([.. Enumerable.Range(0, SampleRate).Select(_ => synth.Next(rpm, load))]);
     }
@@ -40,7 +40,7 @@ public sealed class EngineAudio(float[] samples)
     /// <summary>What the player would hear during a recorded drive.</summary>
     public static EngineAudio Of(IReadOnlyList<Sample> drive)
     {
-        var synth = new EngineSynth(SampleRate);
+        var synth = new EngineSynth();
         var duration = drive[^1].Time - drive[0].Time;
         var perFrame = (int)(SampleRate * duration / (drive.Count - 1));
         return new([.. drive.SelectMany(s => Enumerable.Range(0, perFrame).Select(_ => synth.Next(s.EngineRpm, s.EngineLoad)))]);

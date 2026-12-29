@@ -17,7 +17,6 @@ public sealed class Powertrain(Truck truck)
     private const float GovernorRange = 100;
 
     private readonly Wheel[] _drivenWheels = [.. truck.Wheels.Where(w => w.Drives)];
-    private readonly float _peakTorque = truck.Spec.TorqueCurve.Max(point => point.Y);
     private float _shiftTimeLeft;
 
     /// <summary>-1 in reverse, 0 in neutral, from 1 up going forward.</summary>
@@ -25,8 +24,8 @@ public sealed class Powertrain(Truck truck)
 
     public float EngineRpm { get; private set; } = truck.Spec.IdleRpm;
 
-    /// <summary>Torque the engine is making, from 0 (none, as during a gear change) to 1 (its peak).</summary>
-    public float Load { get; private set; }
+    /// <summary>How hard the engine is being pushed, from 0 (coasting or changing gear) to 1 (all it has at this speed).</summary>
+    public float EngineLoad { get; private set; }
 
     private TruckSpec Spec => truck.Spec;
     private float Throttle => Mathf.Clamp(truck.Commands.Throttle, 0, 1);
@@ -47,7 +46,7 @@ public sealed class Powertrain(Truck truck)
         {
             // Clutch open: the engine heads for the speed at which the new gear will take it.
             RevTowards(Mathf.Max(Spec.IdleRpm, shaftRpm), delta);
-            Load = 0;
+            EngineLoad = 0;
             return default;
         }
 
@@ -56,15 +55,11 @@ public sealed class Powertrain(Truck truck)
         if (isTied) EngineRpm = shaftRpm;
         else RevTowards(slippingRpm, delta);
 
-        var engineTorque = Throttle * FullTorqueAt(EngineRpm);
-        Load = engineTorque / _peakTorque;
-        var torque = engineTorque * Spec.DrivetrainEfficiency;
-        if (isTied)
-        {
-            // Past the limit the governor cuts the fuel, so the engine brakes even with the throttle open.
-            var overspeed = Mathf.Clamp((EngineRpm - Spec.MaxRpm) / GovernorRange, 0, 1);
-            torque -= Mathf.Max(1 - Throttle, overspeed) * EngineBrakeAt(EngineRpm);
-        }
+        // Past the limit the governor cuts the fuel, so the engine brakes even with the throttle open.
+        var overspeed = Mathf.Clamp((EngineRpm - Spec.MaxRpm) / GovernorRange, 0, 1);
+        EngineLoad = Mathf.Min(Throttle, 1 - overspeed);
+        var torque = Throttle * FullTorqueAt(EngineRpm) * Spec.DrivetrainEfficiency;
+        if (isTied) torque -= (1 - EngineLoad) * EngineBrakeAt(EngineRpm);
         return new WheelDrive(
             torque * ratio / _drivenWheels.Length,
             isTied ? Spec.EngineInertia * ratio * ratio / _drivenWheels.Length : 0);
