@@ -53,7 +53,7 @@ public partial class ModelBuilder : Node
 
         var roads = GD.Load<PackedScene>("res://Village/Roads.tscn").Instantiate();
         var village = new VillageBuilder([.. roads.GetChildren().Cast<Road>()]);
-        SaveSolid("Village/Models/Terrain", village.Terrain(Paint("5a8040", 1)));
+        SaveSolid("Village/Models/Terrain", village.Terrain(GD.Load<Surface>("res://Track/Surfaces/Grass.tres").Material));
         SaveSolid("Village/Models/Walls", village.Walls(Stone));
         roads.Free();
         GetTree().Quit();

@@ -4,12 +4,6 @@
 [ext_resource type="Resource" path="res://Track/Surfaces/Asphalt.tres" id="asphalt_surface"]
 [ext_resource type="Resource" path="res://Track/Surfaces/Dirt.tres" id="dirt_surface"]
 
-[sub_resource type="StandardMaterial3D" id="asphalt"]
-albedo_color = Color(0.27, 0.27, 0.3, 1)
-
-[sub_resource type="StandardMaterial3D" id="dirt"]
-albedo_color = Color(0.5, 0.35, 0.2, 1)
-
 [sub_resource type="Curve3D" id="Avenue"]
 _data = {
 "points": PackedVector3Array(0, 0, 0, 0, 0, 0, -60, 0, 115, 0, 0, 0, 0, 0, 0, -60, 0, -105),
@@ -73,14 +67,12 @@ curve = SubResource("Avenue")
 script = ExtResource("road")
 Width = 10.0
 Surface = ExtResource("asphalt_surface")
-Paving = SubResource("asphalt")
 
 [node name="NarrowStreet" type="Path3D" parent="."]
 curve = SubResource("NarrowStreet")
 script = ExtResource("road")
 Width = 5.0
 Surface = ExtResource("asphalt_surface")
-Paving = SubResource("asphalt")
 Start = 1
 Finish = 1
 
@@ -89,7 +81,6 @@ curve = SubResource("BackStreet")
 script = ExtResource("road")
 Width = 5.0
 Surface = ExtResource("asphalt_surface")
-Paving = SubResource("asphalt")
 Start = 1
 Finish = 1
 
@@ -98,7 +89,6 @@ curve = SubResource("NewStreet")
 script = ExtResource("road")
 Width = 5.0
 Surface = ExtResource("asphalt_surface")
-Paving = SubResource("asphalt")
 Start = 1
 
 [node name="Climb" type="Path3D" parent="."]
@@ -106,7 +96,6 @@ curve = SubResource("Climb")
 script = ExtResource("road")
 Width = 6.0
 Surface = ExtResource("asphalt_surface")
-Paving = SubResource("asphalt")
 Start = 1
 Finish = 1
 
@@ -115,7 +104,6 @@ curve = SubResource("DirtRoad")
 script = ExtResource("road")
 Width = 6.0
 Surface = ExtResource("dirt_surface")
-Paving = SubResource("dirt")
 Start = 1
 Finish = 1
 
@@ -124,7 +112,6 @@ curve = SubResource("Descent")
 script = ExtResource("road")
 Width = 6.0
 Surface = ExtResource("asphalt_surface")
-Paving = SubResource("asphalt")
 Start = 1
 Finish = 1
 
@@ -133,6 +120,5 @@ curve = SubResource("PlantYard")
 script = ExtResource("road")
 Width = 24.0
 Surface = ExtResource("asphalt_surface")
-Paving = SubResource("asphalt")
 Start = 1
 Finish = 1

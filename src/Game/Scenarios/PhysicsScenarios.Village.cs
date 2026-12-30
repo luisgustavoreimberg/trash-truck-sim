@@ -31,6 +31,10 @@ public partial class PhysicsScenarios
     /// <summary>How far a collision shape may stick out past the visible mesh around it.</summary>
     private const float MeshMargin = 0.3f;
 
+    private const string BrakingIntoDirt = "Freando do asfalto para a terra";
+    /// <summary>Before the joint at the top of the climb, in m: the truck is still braking when it is all on dirt.</summary>
+    private const float BrakesBeforeDirt = 3.2f;
+
     private static readonly string[] VillageLaps = ["Vilarejo vazio", "Vilarejo cheio"];
 
     private Node3D Village => GetNode<Node3D>("Village");
@@ -45,6 +49,7 @@ public partial class PhysicsScenarios
             Launch($"Descida do vilarejo em {gear}ª", VillageSpot("Descent"), d => d.Time < SettledAt || IsBelowDescent(d.Truck.GlobalPosition)
                 ? new(Brake: 1)
                 : new(d.ThrottleFor(DescentSpeed), d.BrakeFor(DescentSpeed), ManualGear: gear), full: true, endsAt: VillageDescentEndsAt);
+        Launch(BrakingIntoDirt, ApproachToDirt(), BrakeIntoDirt, endsAt: EndsAt);
         Launch(BlockedAvenue, ApproachToBlockedAvenue(), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: 1), full: true, endsAt: BlockedEndsAt);
     }
 
@@ -85,7 +90,73 @@ public partial class PhysicsScenarios
             CheckRoadSides(road);
         }
         CheckBlockedAvenue();
+        CheckVillageSurfaces();
+        CheckSurfaceChange();
         CheckVillageShapes();
+    }
+
+    private void CheckVillageSurfaces()
+    {
+        foreach (var road in VillageRoads)
+        {
+            var expected = road.Name == "DirtRoad" ? Dirt : Asphalt;
+            // Away from the ends, where another road may have begun, and from the joints between the 1 m pieces of
+            // pavement: a ray exactly on a joint can slip through it.
+            var wrong = Enumerable.Range(1, (int)road.Length - 2).Select(meter => meter + 0.4f).SelectMany(offset => new[] { -0.45f, 0, 0.45f }
+                    .Select(across => road.CenterAt(offset) + road.HeadingAt(offset).Cross(Vector3.Up) * across * road.Width))
+                .Select(point => HitInVillage(point + Vector3.Up * EyeHeight, Vector3.Down * 2))
+                .Where(ground => ground is not Node node || !node.IsInGroup("roadwork_barrier"))
+                .Count(ground => ground is null || Surface.Of(ground) != expected);
+            Check($"Vilarejo: {road.Name}, pontos sem o piso {expected.DisplayName}", wrong, count => count == 0, "pontos");
+        }
+
+        // Brightness, not only hue, as fog and distance wash the hue out and not everyone sees it.
+        static float Brightness(Surface surface) => ((StandardMaterial3D)surface.Material).AlbedoColor.SrgbToLinear().Luminance + 0.05f;
+        Check("Vilarejo: contraste entre terra e asfalto", Brightness(Dirt) / Brightness(Asphalt), ratio => ratio > 2, "vezes");
+    }
+
+    /// <summary>Each wheel takes the surface under it, and going from one to the other is felt in the grip, not as a bump.</summary>
+    private void CheckSurfaceChange()
+    {
+        bool IsAllOn(Sample s, Surface surface) => s.Wheels.All(w => w.Surface == surface);
+        foreach (var name in VillageLaps)
+        {
+            var lap = Drive(name).Samples;
+            bool IsAcross(Sample s) => s.Wheels.Any(w => w.Surface == Asphalt) && s.Wheels.Any(w => w.Surface == Dirt);
+            Check($"{name}: rodas da frente na terra e de trás no asfalto", lap.Count(s => s.Wheels.All(w => w.Surface == (w.IsFront ? Dirt : Asphalt))), count => count > 0, "quadros");
+            Check($"{name}: rodas da frente no asfalto e de trás na terra", lap.Count(s => s.Wheels.All(w => w.Surface == (w.IsFront ? Asphalt : Dirt))), count => count > 0, "quadros");
+
+            // One step before the change is included, so that the jump into it counts.
+            var changes = lap.Zip(lap.Skip(1)).Where(pair => IsAcross(pair.First) || IsAcross(pair.Second)).ToArray();
+            Check($"{name}: tranco na troca de piso", changes.Max(pair => pair.First.Wheels.Zip(pair.Second.Wheels, (a, b) => Math.Abs(b.Compression - a.Compression)).Max()) * 1000,
+                mm => mm < 5, "mm de mola em um quadro");
+            Check($"{name}: velocidade na troca de piso", changes.Max(pair => (pair.Second.Velocity - pair.First.Velocity).Length()), s => s < 0.1f, "m/s em um quadro");
+        }
+
+        var braking = Drive(BrakingIntoDirt).Samples.Where(s => s.Commands.Brake == 1 && s.Time > SettledAt && s.Speed > 1).ToArray();
+        // The first moments on each surface are left out: the brakes and the body are still settling.
+        float Deceleration(Surface surface)
+        {
+            var stretch = braking.Where(s => IsAllOn(s, surface)).Skip(6).ToArray();
+            return stretch.Length < 2 ? 0 : (stretch[0].ForwardSpeed - stretch[^1].ForwardSpeed) / (stretch[^1].Time - stretch[0].Time);
+        }
+        Check($"{BrakingIntoDirt}: desaceleração no asfalto", Deceleration(Asphalt), a => a > 3, "m/s²");
+        Check($"{BrakingIntoDirt}: desaceleração na terra", Deceleration(Dirt) / Deceleration(Asphalt), r => r is > 0.4f and < 0.8f, "vezes a do asfalto");
+    }
+
+    private Road DirtRoad => GetNode<Road>("Village/Roads/DirtRoad");
+
+    /// <summary>At the bottom of the road that climbs to the dirt, far enough back to gain speed.</summary>
+    private Transform3D ApproachToDirt()
+    {
+        var climb = GetNode<Road>("Village/Roads/Climb");
+        return Village.GlobalTransform * new Transform3D(Basis.LookingAt(climb.HeadingAt(0)), climb.CenterAt(1));
+    }
+
+    private TruckCommands BrakeIntoDirt(TestDrive drive)
+    {
+        var distance = (DirtRoad.CenterAt(0) - Village.ToLocal(drive.Truck.GlobalPosition)).Dot(DirtRoad.HeadingAt(0));
+        return drive.Time < SettledAt || distance < BrakesBeforeDirt ? new(Brake: 1) : new(drive.ThrottleFor(VillageSpeed));
     }
 
     /// <summary>A loaded truck that speeds up for 40 m and meets the barrier must stop before the end of the avenue.</summary>
@@ -248,7 +319,9 @@ public partial class PhysicsScenarios
     private GodotObject? HitInVillage(Vector3 from, Vector3 reach)
     {
         var start = Village.ToGlobal(from);
-        var hit = GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(start, start + reach));
+        // Freed right away: hundreds of these left to the garbage collector are reported as leaks when the game closes.
+        using var ray = PhysicsRayQueryParameters3D.Create(start, start + reach);
+        using var hit = GetWorld3D().DirectSpaceState.IntersectRay(ray);
         return hit.Count == 0 ? null : hit["collider"].AsGodotObject();
     }
 }

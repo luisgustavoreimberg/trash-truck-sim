@@ -20,7 +20,6 @@ public partial class Road : Path3D
 
     [Export] public float Width { get; set; }
     [Export] public Surface Surface { get; set; } = null!;
-    [Export] public Material Paving { get; set; } = null!;
     [Export] public RoadEnd Start { get; set; }
     [Export] public RoadEnd Finish { get; set; }
 
@@ -37,7 +36,7 @@ public partial class Road : Path3D
             PathIntervalType = CsgPolygon3D.PathIntervalTypeEnum.Distance,
             PathInterval = PieceLength,
             PathRotation = CsgPolygon3D.PathRotationEnum.Path,
-            Material = Paving,
+            Material = Surface.Material,
             UseCollision = true,
         };
         pavement.SetMeta(Surface.MetadataKey, Surface);
