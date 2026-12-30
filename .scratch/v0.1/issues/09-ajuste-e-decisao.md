@@ -17,3 +17,11 @@
 - [ ] **O usuário decidiu:** seguir, ou reavaliar o ADR 0001
 - [ ] Se aprovado, os valores dos cenários foram fixados com margem de tolerância
 - [ ] Se recusado, T10 em diante não começa, exceto T13
+
+## Notas para o ajuste
+
+Medido na T07, mudando um valor por vez:
+
+- **Centro de gravidade:** 5 cm mais alto já faz o caminhão, vazio ou cheio, tombar no desvio brusco. Se o ajuste pedir isso, decidir se tombar passa a ser aceitável.
+- **Motor 15% mais fraco:** cheio, ele não sobe a rampa de teste (25%) nem a ladeira longa com 60% de acelerador.
+- Variações de 15% em molas, amortecedores, freios, aderência lateral e volante, e motor 15% mais forte, passam em todos os cenários.

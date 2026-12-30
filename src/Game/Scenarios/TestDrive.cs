@@ -72,6 +72,9 @@ public readonly record struct Sample(
     public bool IsFinite => Position.IsFinite() && Basis.IsFinite() && Velocity.IsFinite() && Spin.IsFinite()
         && Wheels.All(w => float.IsFinite(w.Load + w.Compression + w.TreadSpeed));
 
+    /// <summary>Lean of the body to either side.</summary>
+    public float RollDegrees => Mathf.RadToDeg(Mathf.Abs(Mathf.Asin(Basis.X.Y)));
+
     /// <summary>Average compression of the rear wheels minus that of the front ones.</summary>
     public float RearSag => Wheels.Where(w => !w.IsFront).Average(w => w.Compression)
         - Wheels.Where(w => w.IsFront).Average(w => w.Compression);

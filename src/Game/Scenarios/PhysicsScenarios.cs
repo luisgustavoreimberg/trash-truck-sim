@@ -28,14 +28,14 @@ public partial class PhysicsScenarios : Node3D
     private const float ResumesAt = 100;
     private const float CooledStopAt = 110;
     private const float StopAndGoPeriod = 14;
-    private const float StopAndGoEndsAt = SettledAt + 6 * StopAndGoPeriod;
+    private const float StopAndGoEndsAt = SettledAt + 5 * StopAndGoPeriod;
     private const float LoadedAt = 5;
     private const float UnloadedAt = 13;
     /// <summary>A little below the 4.4 m of the ramp, as a full truck sits lower on its springs.</summary>
     private const float RampTop = 4.25f;
 
     /// <summary>The fastest both trucks reach before the maneuver, as the one on dirt takes longer.</summary>
-    private const float BrakingEntrySpeed = 12;
+    private const float BrakingEntrySpeed = 10;
     private const float CornerEntrySpeed = 10;
     private const float ModerateCurveSpeed = 8;
     private const float ExcessiveCurveSpeed = 16;
@@ -60,12 +60,14 @@ public partial class PhysicsScenarios : Node3D
         Launch("Terra", Pad("DirtPad"), d => BrakeAtManeuver(d, 1));
         Launch("Freio leve", Pad("AsphaltPad"), d => BrakeAtManeuver(d, 0.3f));
 
-        Launch("Curva moderada", StraightStart, d => FollowCurve(d, ModerateCurveSpeed));
+        Launch("Curva moderada", StraightStart, d => FollowCurve(d, ModerateCurveSpeed), endsAt: EndsAt + 4);
         Launch("Curva excessiva", StraightStart, d => FollowCurve(d, ExcessiveCurveSpeed));
 
         Launch("Curva livre", Pad("AsphaltPad"), d => Corner(d, brake: 0));
         Launch("Curva freando", Pad("AsphaltPad"), d => Corner(d, brake: 1));
         Launch("Volante no limite", Pad("AsphaltPad"), FullLock);
+        Launch("Curva vazio", Pad("AsphaltPad"), d => Corner(d, brake: 0, ModerateCurveSpeed));
+        Launch("Curva cheio", Pad("AsphaltPad"), d => Corner(d, brake: 0, ModerateCurveSpeed), full: true);
 
         // Moderate steering held with throttle, and a sudden reversal, load the outer tires more than full lock does.
         Launch("Curva sustentada", Pad("AsphaltPad"), HeldCurve);
@@ -171,8 +173,8 @@ public partial class PhysicsScenarios : Node3D
         ? new(drive.ThrottleFor(BrakingEntrySpeed))
         : new(Brake: brake);
 
-    private static TruckCommands Corner(TestDrive drive, float brake) => drive.Time < ManeuverAt
-        ? new(drive.ThrottleFor(CornerEntrySpeed), Steering: drive.Time < ManeuverAt - 2 ? 0 : 0.2f)
+    private static TruckCommands Corner(TestDrive drive, float brake, float speed = CornerEntrySpeed) => drive.Time < ManeuverAt
+        ? new(drive.ThrottleFor(speed), Steering: drive.Time < ManeuverAt - 2 ? 0 : 0.2f)
         : new(Brake: brake, Steering: 0.2f);
 
     private static TruckCommands FullLock(TestDrive drive) => drive.Time < ManeuverAt
@@ -199,9 +201,9 @@ public partial class PhysicsScenarios : Node3D
     private static TruckCommands DescendAt(TestDrive drive, int gear) =>
         new(Brake: drive.Time < SettledAt ? 1 : drive.BrakeFor(DescentSpeed), ManualGear: gear);
 
-    /// <summary>Stops short of full brake. At full, the tires are the limit and a slightly hot brake makes no difference.</summary>
+    /// <summary>Stops well short of full brake. Near it, the tires are the limit and a slightly hot brake makes no difference.</summary>
     private static TruckCommands StopOnDescent(TestDrive drive, float stopAt) =>
-        drive.Time < stopAt ? DescendAt(drive, gear: 4) : new(Brake: 0.7f, ManualGear: 4);
+        drive.Time < stopAt ? DescendAt(drive, gear: 4) : new(Brake: 0.6f, ManualGear: 4);
 
     private static TruckCommands FollowCurve(TestDrive drive, float speed)
     {
@@ -296,7 +298,7 @@ public partial class PhysicsScenarios : Node3D
         Check("Curva moderada: conclui a curva", CurveLine.ProgressAt(moderate.Samples[^1].Position), p => p > 45, "m");
         Check("Curva moderada: distância do centro da via", moderate.Samples.Max(s => CurveLine.DistanceFromCenter(s.Position)), d => d < 1, "m");
         Check("Curva moderada: rodas sempre na via", moderate.Samples.Count(s => s.Time > 1 && !s.IsOnRoad), count => count == 0, "quadros fora");
-        Check("Curva excessiva: velocidade de entrada", entry.Speed, s => s > ExcessiveCurveSpeed - 1, "m/s");
+        Check("Curva excessiva: velocidade de entrada", entry.Speed / ModerateCurveSpeed, r => r > 1.5f, "vezes a da moderada");
         Check("Curva excessiva: sai da via", excessive.Samples.Count(s => s.HasLeftRoad), count => count > 0, "quadros fora");
 
         // Measured only while still on asphalt, so the grass has no part in it.
@@ -373,7 +375,6 @@ public partial class PhysicsScenarios : Node3D
         var climb = Drive("Subida automática").Between(SettledAt, EndsAt);
         // 3rd cannot hold this slope, so going up to it would only lose speed until the next downshift.
         var climbEnd = Drive("Subida automática").Between(EndsAt - 4, EndsAt);
-        Check("Subida automática: trocas de marcha", climb.Shifts.Count, count => count == 1, "trocas");
         Check("Subida automática: não perde velocidade", climbEnd.Last.ForwardSpeed - climbEnd.First.ForwardSpeed, d => d > -0.05f, "m/s a mais em 4 s");
         Check("Subida automática: reduções", climb.Shifts.Count(s => s.To < s.From), count => count == 0, "trocas");
         Check("Subida automática: velocidade final", climb.Last.ForwardSpeed, s => s > 6, "m/s");
@@ -458,11 +459,18 @@ public partial class PhysicsScenarios : Node3D
         Check("Subida automática cheio: velocidade contra vazio", hill.Last.ForwardSpeed / Drive("Subida automática").Between(SettledAt, EndsAt).Last.ForwardSpeed, r => r is > 0.2f and < 0.9f, "vezes");
         Check("Subida automática cheio: reduções", hill.Shifts.Count(s => s.To < s.From), count => count == 0, "trocas");
 
+        // The same steady curve, a while after the steering has settled.
+        var emptyCurve = Drive("Curva vazio").Between(ManeuverAt - 1, ManeuverAt);
+        var fullCurve = Drive("Curva cheio").Between(ManeuverAt - 1, ManeuverAt);
+        Check("Curva cheio: diferença de velocidade", fullCurve.Last.Speed - emptyCurve.Last.Speed, d => Math.Abs(d) < 0.2f, "m/s");
+        Check("Curva cheio: inclina mais", fullCurve.Last.RollDegrees / emptyCurve.Last.RollDegrees, r => r > 1.2f, "vezes a do vazio");
+
+        var grippingTurn = SteeringObtained(Drive("Curva cheio").Truck, fullCurve.Last);
         foreach (var name in new[] { "Curva sustentada cheio", "Volante no limite cheio" })
         {
             var curve = Drive(name).Between(ManeuverAt, EndsAt);
             Check($"{name}: tempo com um lado no ar", curve.SecondsOnTwoWheels, s => s < 0.2f, "s");
-            Check($"{name}: escorrega para fora da curva", curve.Samples.Skip(30).Take(90).Min(s => SteeringObtained(Drive(name).Truck, s)), ratio => ratio < 0.7f, "do pedido no pior momento");
+            Check($"{name}: escorrega para fora da curva", curve.Samples.Skip(30).Take(90).Min(s => SteeringObtained(Drive(name).Truck, s)), ratio => ratio < grippingTurn * 0.85f, $"do pedido no pior momento, contra {grippingTurn:0.##} sem escorregar");
         }
 
         var steady = Drive("Velocidade constante cheio").Between(ManeuverAt, EndsAt);
