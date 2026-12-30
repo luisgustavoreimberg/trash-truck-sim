@@ -49,6 +49,7 @@ public partial class Main : Node3D
             Key.Key3 => "Ramp",
             Key.Key4 => "Dirt",
             Key.Key5 => "Descent",
+            Key.Key6 => "Yard",
             _ => null,
         };
         if (spot is not null) DropTruckAt(spot);
@@ -78,7 +79,7 @@ public partial class Main : Node3D
         var hottest = truck.Wheels.Select(w => w.Brake).MaxBy(b => b.TemperatureC)!;
         _readout.Text = "Teclado: W/S aceleram e freiam, A/D viram (ou setas), R ré, M manual, Q/E marchas, V câmera, botão direito do mouse olha em volta\n"
             + "Controle: RT acelera, LT freia, analógico esquerdo vira, B ré, X manual, LB/RB marchas, Y câmera, analógico direito olha em volta\n"
-            + "C vazio ou cheio   H esconde este painel   Soltar o caminhão: 1 plano  2 curva  3 rampa  4 terra  5 descida longa\n\n"
+            + "C vazio ou cheio   H esconde este painel   Soltar o caminhão: 1 plano  2 curva  3 rampa  4 terra  5 descida longa  6 pátio\n\n"
             + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h   Marcha: {GearLabel(truck.Powertrain.Gear)}   "
             + $"Câmbio: {(truck.Commands.ManualGear is null ? "automático" : "manual")}   Motor: {truck.Powertrain.EngineRpm:0} rpm   "
             + $"Peso: {truck.Mass:0} kg\n"

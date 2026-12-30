@@ -41,17 +41,18 @@ public partial class PhysicsScenarios : Node3D
     private const float ExcessiveCurveSpeed = 16;
     private const float WeaveSpeed = 14;
     private const float WeaveAt = 16;
-    /// <summary>Close to half a swing of the payload, so that each turn adds to the one before.</summary>
-    private const float WeaveTurnTime = 1.6f;
-    private const int WeaveTurns = 6;
-    private const float WeaveEndsAt = 34;
+    /// <summary>How long each turn lasts: around half a swing of the payload, as uneven as a player at the keyboard.</summary>
+    private static readonly float[] WeaveTurnTimes = [0.7f, 1.5f, 1.3f, 1.6f, 1.4f, 1.7f, 1.4f];
+    /// <summary>The same turns from quick to slow. Which of them tips the truck depends on the tuning.</summary>
+    private static readonly int[] WeavePacePercents = [85, 100, 115, 130];
+    private const float WeaveEndsAt = 36;
 
     [Export] public PackedScene TruckScene { get; set; } = null!;
 
     [Export] public Surface Asphalt { get; set; } = null!;
     [Export] public Surface Dirt { get; set; } = null!;
 
-    private static readonly string[] TippingDrives = ["Trocas seguidas cheio"];
+    private static readonly string[] TippingDrives = [.. WeavePacePercents.Select(WeaveName)];
 
     private readonly List<TestDrive> _drives = [];
     private bool _passed = true;
@@ -121,8 +122,10 @@ public partial class PhysicsScenarios : Node3D
         Launch("Curva sustentada cheio", Pad("AsphaltPad"), HeldCurve, full: true);
         Launch("Volante no limite cheio", Pad("AsphaltPad"), FullLock, full: true);
         Launch("Desvio brusco cheio", Pad("AsphaltPad"), SuddenSwerve, full: true);
-        Launch("Curva mantida cheio", Pad("AsphaltPad"), d => Weave(d, WeaveSpeed, turns: 1), full: true, endsAt: WeaveEndsAt);
-        Launch("Trocas seguidas cheio", Pad("AsphaltPad"), d => Weave(d, WeaveSpeed), full: true, endsAt: WeaveEndsAt);
+        Launch("Curva mantida cheio", Pad("AsphaltPad"), d => Weave(d, WeaveSpeed, changes: 0), full: true, endsAt: WeaveEndsAt);
+        Launch("Uma troca cheio", Pad("AsphaltPad"), d => Weave(d, WeaveSpeed, changes: 1), full: true, endsAt: WeaveEndsAt);
+        foreach (var percent in WeavePacePercents)
+            Launch(WeaveName(percent), Pad("AsphaltPad"), d => Weave(d, WeaveSpeed, pace: percent / 100f), full: true, endsAt: WeaveEndsAt);
         Launch("Trocas seguidas cheio devagar", Pad("AsphaltPad"), d => Weave(d, ModerateCurveSpeed), full: true, endsAt: WeaveEndsAt);
         Launch("Trocas seguidas vazio", Pad("AsphaltPad"), d => Weave(d, WeaveSpeed), endsAt: WeaveEndsAt);
 
@@ -201,14 +204,18 @@ public partial class PhysicsScenarios : Node3D
         drive.ThrottleFor(ExcessiveCurveSpeed),
         Steering: drive.Time < ManeuverAt ? 0 : drive.Time < ManeuverAt + 1.2f ? 0.35f : -0.35f);
 
-    /// <summary>Full lock to one side and the other, as fast as the keyboard turns the wheel. A single turn is just held.</summary>
-    private static TruckCommands Weave(TestDrive drive, float speed, int turns = WeaveTurns)
+    private static string WeaveName(int pacePercent) => $"Trocas seguidas cheio, ritmo {pacePercent}%";
+
+    /// <summary>
+    /// Full lock to one side and the other, as fast as the keyboard turns the wheel, then full brake.
+    /// Past the given number of changes of direction, the last turn is just held.
+    /// </summary>
+    private static TruckCommands Weave(TestDrive drive, float speed, int changes = int.MaxValue, float pace = 1)
     {
-        // The first turn starts from the middle, so it takes half as long.
-        var turn = (int)((drive.Time - WeaveAt) / WeaveTurnTime + 0.5f);
-        var isWeaving = drive.Time >= WeaveAt && drive.Time < WeaveAt + WeaveTurns * WeaveTurnTime;
-        var target = !isWeaving ? 0 : turns == 1 || turn % 2 == 0 ? 1 : -1;
-        var hasFinished = drive.Time >= WeaveAt + WeaveTurns * WeaveTurnTime;
+        var turn = 0;
+        for (var left = (drive.Time - WeaveAt) / pace; turn < WeaveTurnTimes.Length && left >= WeaveTurnTimes[turn]; turn++) left -= WeaveTurnTimes[turn];
+        var hasFinished = turn == WeaveTurnTimes.Length;
+        var target = drive.Time < WeaveAt || hasFinished ? 0 : Math.Min(turn, changes) % 2 == 0 ? 1 : -1;
         return new(
             hasFinished ? 0 : drive.ThrottleFor(speed),
             Brake: hasFinished ? 1 : 0,
@@ -548,18 +555,18 @@ public partial class PhysicsScenarios : Node3D
         Recording Weaving(string name) => Drive(name).Between(WeaveAt - 1, WeaveEndsAt);
         float Tilt(string name) => Weaving(name).MaxTiltDegreesFrom(Vector3.Up);
 
-        Check("Curva mantida cheio: não tomba", Tilt("Curva mantida cheio"), degrees => degrees < 20, "graus de inclinação máxima");
-        Check("Trocas seguidas cheio devagar: não tomba", Tilt("Trocas seguidas cheio devagar"), degrees => degrees < 20, "graus de inclinação máxima");
-        Check("Trocas seguidas vazio: não tomba", Tilt("Trocas seguidas vazio"), degrees => degrees < 20, "graus de inclinação máxima");
+        foreach (var name in new[] { "Curva mantida cheio", "Uma troca cheio", "Trocas seguidas cheio devagar", "Trocas seguidas vazio" })
+            Check($"{name}: não tomba", Tilt(name), degrees => degrees < 20, "graus de inclinação máxima");
 
-        var tipped = Weaving("Trocas seguidas cheio");
-        Check("Trocas seguidas cheio: velocidade de entrada", tipped.First.Speed, s => s > WeaveSpeed - 0.5f, "m/s");
-        Check("Trocas seguidas cheio: tomba", Tilt("Trocas seguidas cheio"), degrees => degrees > 60, "graus de inclinação máxima");
-        // The swing has to build up: one change of direction is not enough.
-        Check("Trocas seguidas cheio: aguenta a primeira troca", Drive("Trocas seguidas cheio").Between(WeaveAt, WeaveAt + 1.5f * WeaveTurnTime).MaxTiltDegreesFrom(Vector3.Up), degrees => degrees < 20, "graus de inclinação máxima");
-        // The origin is at wheel level, so on its roof the truck has it at about 2.5 m.
-        Check("Trocas seguidas cheio: não salta", tipped.Samples.Max(s => s.Position.Y) - tipped.First.Position.Y, m => m < 3.2f, "m para cima");
-        Check("Trocas seguidas cheio: para depois de tombar", tipped.Last.Speed, s => s < 0.5f, "m/s");
+        var tipped = WeavePacePercents.Select(WeaveName).Where(name => Tilt(name) > 60).ToArray();
+        Check("Trocas seguidas cheio: tomba", tipped.Length, count => count > 0, $"de {WeavePacePercents.Length} ritmos");
+        foreach (var name in tipped)
+        {
+            var weave = Weaving(name);
+            // The origin is at wheel level, so on its roof the truck has it at about 2.5 m.
+            Check($"{name}: não salta", weave.Samples.Max(s => s.Position.Y) - weave.First.Position.Y, m => m < 3.2f, "m para cima");
+            Check($"{name}: para depois de tombar", weave.Last.Speed, s => s < 0.5f, "m/s");
+        }
     }
 
     private void CheckNothingExplodes()

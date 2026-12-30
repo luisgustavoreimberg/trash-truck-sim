@@ -28,3 +28,26 @@ Medido na T07, mudando um valor por vez:
 - **Diferencial 15% mais longo:** cheio, ele não sobe a rampa nem a ladeira longa com 60% de acelerador.
 - **Diferencial 15% mais curto:** vazio, o câmbio automático reduz marcha duas vezes na ladeira longa com 60% de acelerador.
 - Variações de 15% em molas, amortecedores, freios, aderência lateral e volante, e motor 15% mais forte, passam em todos os cenários.
+
+## Primeira avaliação do usuário (29/12/2026)
+
+1. **Peso:** parece um caminhão leve, bom para o porte pequeno e médio.
+2. **Volante:** no ponto.
+3. **Freio e acelerador:** boa resposta.
+4. **Motor:** sem falta de força.
+5. **Vazio e cheio:** bom comportamento conforme o peso.
+6. **Câmera:** quer movê-la para ver outros ângulos do caminhão.
+7. **Tombamento:** quer que tombe se abusar muito, com efeito pêndulo em trocas seguidas de direção.
+8. **Decisão:** física muito boa. Aprova o Godot **se** for possível um low poly detalhado.
+
+### Feito em resposta
+
+- Câmera externa gira com o botão direito do mouse ou o analógico direito.
+- Parte da carga balança de lado. Trocas seguidas de direção acumulam balanço e podem tombar o caminhão cheio. Isso muda o critério da T06 (cheio escorrega antes de tombar): ele continua valendo para curva mantida e desvio único, não para abuso repetido.
+- Amostra visual no próprio jogo: caminhão, rua com casas, luz e sombras. Não é a arte final.
+
+### Falta
+
+- [ ] O usuário dirige de novo e confirma tombamento, câmera e visual
+- [ ] Decisão final sobre o Godot
+- [ ] Fixar os valores aprovados nos cenários

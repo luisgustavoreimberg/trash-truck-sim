@@ -23,6 +23,9 @@ public partial class TruckSpec : Resource
     /// <summary>Share of the payload loose enough to swing from side to side.</summary>
     [Export] public float SwingingPayloadFraction { get; set; }
 
+    /// <summary>How much of a sideways push reaches the loose load. Low, so that only repeated pushes make it swing far.</summary>
+    [Export] public float PayloadSwingResponse { get; set; }
+
     /// <summary>In s, for a full swing to one side, the other and back.</summary>
     [Export] public float PayloadSwingPeriod { get; set; }
 
