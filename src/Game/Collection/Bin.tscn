@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Collection/Bin.cs" id="script"]
+[ext_resource type="ArrayMesh" path="res://Track/Models/BinBody.res" id="body"]
+[ext_resource type="ArrayMesh" path="res://Track/Models/BinLid.res" id="lid"]
+
+[node name="Bin" type="MeshInstance3D"]
+mesh = ExtResource("body")
+script = ExtResource("script")
+
+[node name="Lid" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0.36)
+mesh = ExtResource("lid")

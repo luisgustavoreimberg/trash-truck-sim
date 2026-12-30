@@ -151,4 +151,23 @@ public partial class TruckSpec : Resource
 
     /// <summary>Acceleration the next gear must still offer with the current throttle and slope, in m/s². Prevents hunting uphill.</summary>
     [Export] public float MinUpshiftAcceleration { get; set; }
+
+    [ExportGroup("Collection")]
+    /// <summary>From the middle of the truck to the middle of a bin the arm can pick up, nearest (x) and farthest (y), in m.</summary>
+    [Export] public Vector2 ArmReach { get; set; }
+
+    /// <summary>How far ahead of the arm, or behind it, the bin may be, in m.</summary>
+    [Export] public float ArmSlide { get; set; }
+
+    /// <summary>Largest angle between the truck and the road the bin stands by.</summary>
+    [Export] public float MaxCollectionAngleDegrees { get; set; }
+
+    /// <summary>Slower than this the truck counts as stopped, in m/s.</summary>
+    [Export] public float MaxCollectionSpeed { get; set; }
+
+    /// <summary>To pick the bin up and tip it, and the same to put it back, in s.</summary>
+    [Export] public float ArmLiftTime { get; set; }
+
+    [Export] public float BinEmptyingTime { get; set; }
+    [Export] public float CompactionTime { get; set; }
 }

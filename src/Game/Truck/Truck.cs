@@ -13,9 +13,14 @@ public partial class Truck : RigidBody3D
 
     public IReadOnlyList<Wheel> Wheels { get; private set; } = [];
     public Powertrain Powertrain { get; private set; } = null!;
+    public SideArm Arm { get; private set; } = null!;
+    public Compactor Compactor { get; private set; } = null!;
 
     /// <summary>Stay in effect until replaced. Players and tests drive only through here.</summary>
     public TruckCommands Commands { get; set; }
+
+    /// <summary>What the truck does about them: while the arm moves it stays braked, whatever the driver asks.</summary>
+    public TruckCommands ObeyedCommands => Arm.IsMoving ? Commands with { Throttle = 0, Brake = 1 } : Commands;
 
     /// <summary>Weight the truck is to carry, up to its capacity. It comes on, or off, over a moment.</summary>
     public float PayloadKg { get; set; }
@@ -31,12 +36,14 @@ public partial class Truck : RigidBody3D
         Carry(TargetPayloadKg);
         Wheels = GetChildren().OfType<Wheel>().ToList();
         Powertrain = new Powertrain(this);
+        Arm = GetNode<SideArm>("Arm");
+        Compactor = GetNode<Compactor>("Compactor");
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        var steerAngle = Mathf.Clamp(Commands.Steering, -1, 1) * Mathf.DegToRad(Spec.MaxSteerAngleDegrees);
-        var brake = Mathf.Clamp(Commands.Brake, 0, 1);
+        var steerAngle = Mathf.Clamp(ObeyedCommands.Steering, -1, 1) * Mathf.DegToRad(Spec.MaxSteerAngleDegrees);
+        var brake = Mathf.Clamp(ObeyedCommands.Brake, 0, 1);
         var drive = Powertrain.Step((float)delta);
 
         if (_carriedKg != TargetPayloadKg)

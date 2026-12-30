@@ -39,6 +39,11 @@ public partial class ModelBuilder : Node
         Save("Truck/Models/Truck.res", TruckBody());
         Save("Truck/Models/Glass.res", TruckGlass());
         Save("Truck/Models/Wheel.res", Wheel());
+        Save("Truck/Models/ArmMast.res", ArmMast());
+        Save("Truck/Models/ArmBoom.res", ArmBoom());
+        Save("Truck/Models/ArmGripper.res", ArmGripper());
+        Save("Truck/Models/ArmJaw.res", ArmJaw());
+        Save("Truck/Models/CompactorBlade.res", CompactorBlade());
         Save("Track/Models/HouseCream.res", House(Paint("ecd9b0", 0.9f)));
         Save("Track/Models/HouseBlue.res", House(Paint("9cc3cf", 0.9f)));
         Save("Track/Models/HousePink.res", House(Paint("e3a78f", 0.9f)));
@@ -46,6 +51,8 @@ public partial class ModelBuilder : Node
         Save("Track/Models/TreePine.res", PineTree());
         Save("Track/Models/LampPost.res", LampPost());
         Save("Track/Models/Bin.res", Bin());
+        Save("Track/Models/BinBody.res", OpenBin());
+        Save("Track/Models/BinLid.res", BinLid(new LowPolyMesh(), Vector3.Zero));
         Save("Track/Models/TrashBag.res", TrashBag());
         Save("Track/Models/Fence.res", Fence());
         Save("Village/Models/PowerPlant.res", PowerPlant());
@@ -187,14 +194,16 @@ public partial class ModelBuilder : Node
 
     private static void Compactor(LowPolyMesh m)
     {
+        Hopper(m);
+
         // Box with chamfered edges.
-        m.Extrude(Green, [new(-1.36f, 0.68f), new(1.72f, 0.68f), new(1.72f, 2.5f), new(-1.36f, 2.5f)], 2.02f, 0.13f);
+        m.Extrude(Green, [new(-0.36f, 0.68f), new(1.72f, 0.68f), new(1.72f, 2.5f), new(-0.36f, 2.5f)], 2.02f, 0.13f);
         m.Box(DarkGreen, new(0, 0.72f, 0.18f), new(2.08f, 0.12f, 3.1f), 0.02f);
-        m.Box(White, new(0, 1.62f, 0.18f), new(2.035f, 0.2f, 2.86f), 0.005f);
+        m.Box(White, new(0, 1.62f, 0.68f), new(2.035f, 0.2f, 1.86f), 0.005f);
         foreach (var side in new[] { -1, 1 })
         {
-            for (var i = 0; i < 5; i++) m.Box(DarkGreen, new(side * 1.01f, 1.55f, -1.2f + i * 0.69f), new(0.08f, 1.62f, 0.09f), 0.02f);
-            m.Box(DarkGreen, new(side * 0.93f, 2.42f, 0.18f), new(0.1f, 0.1f, 3.08f), 0.03f);
+            for (var i = 1; i < 5; i++) m.Box(DarkGreen, new(side * 1.01f, 1.55f, -0.98f + i * 0.635f), new(0.08f, 1.62f, 0.09f), 0.02f);
+            m.Box(DarkGreen, new(side * 0.93f, 2.42f, 0.68f), new(0.1f, 0.1f, 2.08f), 0.03f);
             foreach (var z in new[] { -1.0f, 0.3f, 1.4f }) m.Box(Amber, new(side * 1.045f, 0.72f, z), new(0.02f, 0.05f, 0.1f), 0.005f);
 
             // Hopper cheeks: the sides of the mouth where the waste goes in.
@@ -217,6 +226,63 @@ public partial class ModelBuilder : Node
         m.Extrude(DarkSteel, [new(1.8f, 0.62f), new(2.28f, 0.56f), new(2.58f, 0.75f), new(2.58f, 1.12f), new(2.5f, 1.12f), new(2.48f, 0.82f), new(2.25f, 0.68f), new(1.8f, 0.74f)], 1.86f, 0.01f);
         for (var i = 0; i < 8; i++) m.Box(i % 2 == 0 ? Yellow : Black, new(-0.8138f + i * 0.2325f, 1.1f, 2.6f), new(0.2325f, 0.08f, 0.02f), 0.003f);
         m.Cylinder(Amber, new(0, 2.53f, 1.95f), 0.07f, 0.1f, 10, 0.02f);
+    }
+
+    /// <summary>Open bay behind the cab where the arm empties the bins. Its right side is low, to let them tip in.</summary>
+    private static void Hopper(LowPolyMesh m)
+    {
+        m.Box(Steel, new(0, 0.95f, -0.86f), new(1.9f, 0.1f, 1.02f), 0.01f);
+        m.Box(Green, new(0, 1.55f, -1.335f), new(2.02f, 1.74f, 0.05f), 0.01f);
+        foreach (var (side, top) in new[] { (-1, 2.5f), (1, 1.75f) })
+        {
+            m.Box(Green, new(side * 0.97f, (0.68f + top) / 2, -0.86f), new(0.08f, top - 0.68f, 1), 0.01f);
+            m.Box(White, new(side * 1.012f, 1.62f, -0.8f), new(0.012f, 0.2f, 0.9f), 0.004f);
+            m.Box(DarkGreen, new(side * 0.97f, top - 0.03f, -0.86f), new(0.12f, 0.08f, 1), 0.02f);
+        }
+
+        // The way into the closed part of the compactor.
+        m.Box(Rubber, new(0, 1.62f, -0.37f), new(1.72f, 1.24f, 0.04f), 0.01f);
+        // Rails the arm slides on.
+        foreach (var y in new[] { 0.86f, 1.68f }) m.Bar(Steel, new(1.045f, y, -1.4f), new(1.045f, y, -0.32f), 0.025f, 8);
+    }
+
+    /// <summary>The arm's parts are in the arm's own space: the ground below the middle of the hopper.</summary>
+    private static LowPolyMesh ArmMast()
+    {
+        var m = new LowPolyMesh();
+        foreach (var z in new[] { -0.09f, 0.09f }) m.Box(Yellow, new(1.105f, 1.14f, z), new(0.07f, 1.38f, 0.05f), 0.01f);
+        foreach (var y in new[] { 0.48f, 1.8f }) m.Box(DarkSteel, new(1.105f, y, 0), new(0.075f, 0.07f, 0.26f), 0.01f);
+        return m;
+    }
+
+    /// <summary>1 m long from its origin, along X. The game stretches it.</summary>
+    private static LowPolyMesh ArmBoom() => new LowPolyMesh().Box(Steel, new(0.5f, 0, 0), new(1, 0.09f, 0.11f), 0.01f);
+
+    /// <summary>Its origin meets the front of the bin, which lies toward X.</summary>
+    private static LowPolyMesh ArmGripper()
+    {
+        var m = new LowPolyMesh();
+        m.Box(Yellow, new(-0.03f, 0, 0), new(0.05f, 0.15f, 0.62f), 0.01f);
+        m.Box(DarkSteel, new(-0.045f, 0, 0), new(0.05f, 0.11f, 1.04f), 0.01f);
+        return m;
+    }
+
+    private static LowPolyMesh ArmJaw()
+    {
+        var m = new LowPolyMesh();
+        m.Box(Yellow, new(0.23f, 0, 0), new(0.52f, 0.1f, 0.035f), 0.008f);
+        m.Box(Rubber, new(0.32f, 0, 0), new(0.28f, 0.13f, 0.045f), 0.008f);
+        return m;
+    }
+
+    /// <summary>Tall enough to show above the roof, so that its movement is seen from behind the truck.</summary>
+    private static LowPolyMesh CompactorBlade()
+    {
+        var m = new LowPolyMesh();
+        m.Box(Steel, new(0, 1.76f, 0), new(1.8f, 1.5f, 0.05f), 0.01f);
+        foreach (var x in new[] { -0.6f, 0, 0.6f }) m.Box(DarkSteel, new(x, 1.76f, 0), new(0.08f, 1.48f, 0.07f), 0.01f);
+        for (var i = 0; i < 8; i++) m.Box(i % 2 == 0 ? Yellow : Black, new(-0.7875f + i * 0.225f, 2.58f, 0), new(0.225f, 0.2f, 0.08f), 0.005f);
+        return m;
     }
 
     private static LowPolyMesh TruckGlass()
@@ -332,11 +398,23 @@ public partial class ModelBuilder : Node
         return m;
     }
 
-    private static LowPolyMesh Bin()
+    private static LowPolyMesh Bin() => BinLid(BinBody(), BinLidHinge);
+
+    /// <summary>For the bins that are emptied, whose lid is a mesh of its own.</summary>
+    private static LowPolyMesh OpenBin() => BinBody().Box(Rubber, new(0, 1, 0), new(0.5f, 0.012f, 0.56f), 0.002f);
+
+    private static readonly Vector3 BinLidHinge = new(0, 1, 0.36f);
+
+    private static LowPolyMesh BinLid(LowPolyMesh m, Vector3 hinge)
+    {
+        Vector2 At(float z, float y) => new(z + hinge.Z, y + hinge.Y);
+        return m.Extrude(Green, [At(-0.72f, 0), At(0, 0), At(0, 0.05f), At(-0.26f, 0.12f), At(-0.72f, 0.06f)], 0.64f, 0.02f);
+    }
+
+    private static LowPolyMesh BinBody()
     {
         var m = new LowPolyMesh();
         m.Extrude(DarkGreen, [new(-0.24f, 0.12f), new(0.24f, 0.12f), new(0.32f, 1), new(-0.32f, 1)], 0.58f, 0.03f);
-        m.Extrude(Green, [new(-0.36f, 1), new(0.36f, 1), new(0.36f, 1.05f), new(0.1f, 1.12f), new(-0.36f, 1.06f)], 0.64f, 0.02f);
         foreach (var x in new[] { -0.26f, 0.26f }) m.Cylinder(Rubber, new(x, 0.11f, 0.24f), 0.11f, 0.07f, 10, turn: Across);
         m.Bar(Black, new(-0.24f, 1.0f, 0.4f), new(0.24f, 1.0f, 0.4f), 0.02f);
         m.Box(White, new(0, 0.66f, -0.3f), new(0.26f, 0.2f, 0.015f), 0.004f);

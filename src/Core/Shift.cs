@@ -34,12 +34,19 @@ public sealed class Shift(Route route, double capacityKg)
         return true;
     }
 
-    public CollectionRefusal? Collect(CollectionStop stop)
+    /// <summary>Why the stop cannot be collected now, or null if it can. Changes nothing.</summary>
+    public CollectionRefusal? RefusalFor(CollectionStop stop)
     {
         if (!route.Stops.Contains(stop)) throw new ArgumentException("The stop is not part of the route.", nameof(stop));
         if (IsEnded) return CollectionRefusal.ShiftEnded;
         if (_collected.Contains(stop)) return CollectionRefusal.AlreadyCollected;
         if (PayloadKg + stop.WasteKg > capacityKg + RoundingToleranceKg) return CollectionRefusal.DoesNotFit;
+        return null;
+    }
+
+    public CollectionRefusal? Collect(CollectionStop stop)
+    {
+        if (RefusalFor(stop) is { } refusal) return refusal;
 
         _collected.Add(stop);
         PayloadKg += stop.WasteKg;

@@ -28,7 +28,7 @@ public sealed class Powertrain(Truck truck)
     public float EngineLoad { get; private set; }
 
     private TruckSpec Spec => truck.Spec;
-    private float Throttle => Mathf.Clamp(truck.Commands.Throttle, 0, 1);
+    private float Throttle => Mathf.Clamp(truck.ObeyedCommands.Throttle, 0, 1);
     private float DownshiftRpm => Mathf.Lerp(Spec.DownshiftRpm.X, Spec.DownshiftRpm.Y, Throttle);
 
     public WheelDrive Step(float delta)
@@ -73,12 +73,12 @@ public sealed class Powertrain(Truck truck)
     private int ChooseGear()
     {
         var speed = truck.ForwardSpeed;
-        if (truck.Commands.Reverse)
+        if (truck.ObeyedCommands.Reverse)
             return Gear < 0 || speed < Spec.DirectionChangeSpeed ? -1 : 0;
         if (Gear <= 0 && speed < -Spec.DirectionChangeSpeed)
             return 0;
 
-        if (truck.Commands.ManualGear is { } asked)
+        if (truck.ObeyedCommands.ManualGear is { } asked)
         {
             asked = Mathf.Clamp(asked, 1, Spec.GearRatios.Length);
             return asked == Gear ? Gear : LowestSafeGear(asked);

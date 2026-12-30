@@ -228,4 +228,43 @@ public class ShiftTests
 
         Assert.Equal(0, shift.PayloadKg);
     }
+
+    [Fact]
+    public void Asking_whether_a_stop_can_be_collected_changes_nothing()
+    {
+        var first = new CollectionStop(wasteKg: 60);
+        var second = new CollectionStop(wasteKg: 50);
+        var shift = new Shift(new Route([first, second]), capacityKg: 100);
+
+        Assert.Null(shift.RefusalFor(first));
+
+        Assert.Equal([first, second], shift.PendingStops);
+        Assert.Equal(0, shift.PayloadKg);
+    }
+
+    [Fact]
+    public void Asking_gives_the_same_reason_as_trying_to_collect()
+    {
+        var first = new CollectionStop(wasteKg: 60);
+        var second = new CollectionStop(wasteKg: 50);
+        var shift = new Shift(new Route([first, second]), capacityKg: 100);
+        shift.Collect(first);
+
+        Assert.Equal(CollectionRefusal.AlreadyCollected, shift.RefusalFor(first));
+        Assert.Equal(CollectionRefusal.DoesNotFit, shift.RefusalFor(second));
+
+        shift.Unload();
+        Assert.Null(shift.RefusalFor(second));
+
+        shift.End();
+        Assert.Equal(CollectionRefusal.ShiftEnded, shift.RefusalFor(second));
+    }
+
+    [Fact]
+    public void Asking_about_a_stop_from_outside_the_route_is_a_programming_error()
+    {
+        var shift = new Shift(new Route([]), capacityKg: 100);
+
+        Assert.Throws<ArgumentException>(() => shift.RefusalFor(new CollectionStop(wasteKg: 40)));
+    }
 }

@@ -6,6 +6,14 @@
 [ext_resource type="ArrayMesh" path="res://Truck/Models/Truck.res" id="model"]
 [ext_resource type="ArrayMesh" path="res://Truck/Models/Glass.res" id="glass"]
 [ext_resource type="ArrayMesh" path="res://Truck/Models/Wheel.res" id="wheel_model"]
+[ext_resource type="Script" path="res://Truck/SideArm.cs" id="side_arm"]
+[ext_resource type="Script" path="res://Truck/Compactor.cs" id="compactor"]
+[ext_resource type="ArrayMesh" path="res://Truck/Models/ArmMast.res" id="arm_mast"]
+[ext_resource type="ArrayMesh" path="res://Truck/Models/ArmBoom.res" id="arm_boom"]
+[ext_resource type="ArrayMesh" path="res://Truck/Models/ArmGripper.res" id="arm_gripper"]
+[ext_resource type="ArrayMesh" path="res://Truck/Models/ArmJaw.res" id="arm_jaw"]
+[ext_resource type="ArrayMesh" path="res://Truck/Models/CompactorBlade.res" id="compactor_blade"]
+[ext_resource type="ArrayMesh" path="res://Track/Models/TrashBag.res" id="trash_bag"]
 
 [sub_resource type="BoxShape3D" id="cab_shape"]
 size = Vector3(2, 1.7, 1.5)
@@ -73,3 +81,43 @@ Drives = true
 [node name="Tire" type="MeshInstance3D" parent="RearRight"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, -0.5, 0)
 mesh = ExtResource("wheel_model")
+
+[node name="Arm" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.86)
+script = ExtResource("side_arm")
+
+[node name="Mast" type="MeshInstance3D" parent="Arm"]
+mesh = ExtResource("arm_mast")
+
+[node name="Boom" type="MeshInstance3D" parent="Arm"]
+mesh = ExtResource("arm_boom")
+
+[node name="Gripper" type="MeshInstance3D" parent="Arm"]
+mesh = ExtResource("arm_gripper")
+
+[node name="FrontJaw" type="MeshInstance3D" parent="Arm/Gripper"]
+mesh = ExtResource("arm_jaw")
+
+[node name="RearJaw" type="MeshInstance3D" parent="Arm/Gripper"]
+mesh = ExtResource("arm_jaw")
+
+[node name="Compactor" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.86)
+script = ExtResource("compactor")
+
+[node name="Blade" type="MeshInstance3D" parent="Compactor"]
+mesh = ExtResource("compactor_blade")
+
+[node name="Waste" type="Node3D" parent="Compactor"]
+
+[node name="Bag1" type="MeshInstance3D" parent="Compactor/Waste"]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0.6, 1, 0.12)
+mesh = ExtResource("trash_bag")
+
+[node name="Bag2" type="MeshInstance3D" parent="Compactor/Waste"]
+transform = Transform3D(0.5, 0, 0.6, 0, 0.75, 0, -0.6, 0, 0.5, 0.15, 1, -0.1)
+mesh = ExtResource("trash_bag")
+
+[node name="Bag3" type="MeshInstance3D" parent="Compactor/Waste"]
+transform = Transform3D(0.3, 0, -0.7, 0, 0.7, 0, 0.7, 0, 0.3, 0.4, 1.3, 0.02)
+mesh = ExtResource("trash_bag")

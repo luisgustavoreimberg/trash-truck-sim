@@ -149,6 +149,7 @@ public partial class PhysicsScenarios : Node3D
 
         LaunchControls();
         LaunchVillage();
+        LaunchCollection();
     }
 
     public override void _PhysicsProcess(double delta)
@@ -175,6 +176,7 @@ public partial class PhysicsScenarios : Node3D
             CheckChaseCamera();
             CheckRollover();
             CheckVillage();
+            CheckCollection();
             CheckApprovedHandling();
             CheckNothingExplodes();
         }

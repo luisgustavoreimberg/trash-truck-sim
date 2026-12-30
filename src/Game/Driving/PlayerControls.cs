@@ -35,7 +35,9 @@ public sealed class PlayerControls(DrivingSettings settings)
             Brake: Mathf.Max(_brake, Input.GetActionStrength("brake_pad")),
             Steering: Mathf.Abs(stick) > Mathf.Abs(_steering) ? stick : _steering,
             Reverse: _reverse,
-            ManualGear: _manualGear);
+            ManualGear: _manualGear,
+            Arm: Input.IsActionPressed("arm"),
+            Compactor: Input.IsActionPressed("compactor"));
     }
 
     private static float Press(float current, float target, float pressRate, float releaseRate, float delta) =>
