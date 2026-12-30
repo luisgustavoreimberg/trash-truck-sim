@@ -1,0 +1,592 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://Track/Models/HouseCream.res" id="HouseCream"]
+[ext_resource type="ArrayMesh" path="res://Track/Models/HouseBlue.res" id="HouseBlue"]
+[ext_resource type="ArrayMesh" path="res://Track/Models/HousePink.res" id="HousePink"]
+[ext_resource type="ArrayMesh" path="res://Track/Models/TreeRound.res" id="TreeRound"]
+[ext_resource type="ArrayMesh" path="res://Track/Models/TreePine.res" id="TreePine"]
+[ext_resource type="ArrayMesh" path="res://Track/Models/LampPost.res" id="LampPost"]
+[ext_resource type="ArrayMesh" path="res://Track/Models/Bin.res" id="Bin"]
+[ext_resource type="ArrayMesh" path="res://Track/Models/TrashBag.res" id="TrashBag"]
+[ext_resource type="ArrayMesh" path="res://Track/Models/Fence.res" id="Fence"]
+[ext_resource type="Resource" path="res://Track/Surfaces/Asphalt.tres" id="asphalt_surface"]
+
+[sub_resource type="StandardMaterial3D" id="paint"]
+albedo_color = Color(0.92, 0.92, 0.88, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="center_paint"]
+albedo_color = Color(0.95, 0.75, 0.2, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="sidewalk"]
+albedo_color = Color(0.72, 0.7, 0.66, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="curb"]
+albedo_color = Color(0.85, 0.84, 0.8, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="house"]
+size = Vector3(8.2, 5.2, 7.2)
+
+[sub_resource type="BoxShape3D" id="trunk"]
+size = Vector3(0.4, 3, 0.4)
+
+[sub_resource type="BoxShape3D" id="post"]
+size = Vector3(0.3, 5.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="walk_shape"]
+size = Vector3(3, 0.3, 66)
+
+[sub_resource type="BoxMesh" id="walk_mesh"]
+material = SubResource("sidewalk")
+size = Vector3(2.8, 0.3, 66)
+
+[sub_resource type="BoxMesh" id="curb_mesh"]
+material = SubResource("curb")
+size = Vector3(0.2, 0.32, 66)
+
+[sub_resource type="BoxMesh" id="edge_line"]
+material = SubResource("paint")
+size = Vector3(0.12, 0.01, 119)
+
+[sub_resource type="BoxMesh" id="dash"]
+material = SubResource("center_paint")
+size = Vector3(0.14, 0.01, 2.4)
+
+[node name="Roadside" type="Node3D"]
+
+[node name="EdgeLine1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -3.8, 0.002, -40)
+mesh = SubResource("edge_line")
+
+[node name="EdgeLine2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 3.8, 0.002, -40)
+mesh = SubResource("edge_line")
+
+[node name="Dash1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, 17)
+mesh = SubResource("dash")
+
+[node name="Dash2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, 12)
+mesh = SubResource("dash")
+
+[node name="Dash3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, 7)
+mesh = SubResource("dash")
+
+[node name="Dash4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, 2)
+mesh = SubResource("dash")
+
+[node name="Dash5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -3)
+mesh = SubResource("dash")
+
+[node name="Dash6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -8)
+mesh = SubResource("dash")
+
+[node name="Dash7" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -13)
+mesh = SubResource("dash")
+
+[node name="Dash8" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -18)
+mesh = SubResource("dash")
+
+[node name="Dash9" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -23)
+mesh = SubResource("dash")
+
+[node name="Dash10" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -28)
+mesh = SubResource("dash")
+
+[node name="Dash11" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -33)
+mesh = SubResource("dash")
+
+[node name="Dash12" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -38)
+mesh = SubResource("dash")
+
+[node name="Dash13" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -43)
+mesh = SubResource("dash")
+
+[node name="Dash14" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -48)
+mesh = SubResource("dash")
+
+[node name="Dash15" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -53)
+mesh = SubResource("dash")
+
+[node name="Dash16" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -58)
+mesh = SubResource("dash")
+
+[node name="Dash17" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -63)
+mesh = SubResource("dash")
+
+[node name="Dash18" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -68)
+mesh = SubResource("dash")
+
+[node name="Dash19" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -73)
+mesh = SubResource("dash")
+
+[node name="Dash20" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -78)
+mesh = SubResource("dash")
+
+[node name="Dash21" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -83)
+mesh = SubResource("dash")
+
+[node name="Dash22" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -88)
+mesh = SubResource("dash")
+
+[node name="Dash23" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -93)
+mesh = SubResource("dash")
+
+[node name="Dash24" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.002, -98)
+mesh = SubResource("dash")
+
+[node name="LeftSidewalk" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -5.5, -0.03, -22)
+metadata/surface = ExtResource("asphalt_surface")
+
+[node name="Shape" type="CollisionShape3D" parent="LeftSidewalk"]
+shape = SubResource("walk_shape")
+
+[node name="Walk" type="MeshInstance3D" parent="LeftSidewalk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -0.1, 0, 0)
+mesh = SubResource("walk_mesh")
+
+[node name="Curb" type="MeshInstance3D" parent="LeftSidewalk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.4, 0, 0)
+mesh = SubResource("curb_mesh")
+
+[node name="House1" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -13.6, -0.05, 4)
+mesh = ExtResource("HouseCream")
+
+[node name="Body" type="StaticBody3D" parent="House1"]
+
+[node name="Shape" type="CollisionShape3D" parent="House1/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("house")
+
+[node name="Fence1" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -7.6, -0.05, 0.4)
+mesh = ExtResource("Fence")
+
+[node name="Fence2" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -7.6, -0.05, 7.6)
+mesh = ExtResource("Fence")
+
+[node name="Tree1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.8459, 0, 0.6026, 0, 1.039, 0, -0.6026, 0, 0.8459, -10.97, -0.05, -4.2)
+mesh = ExtResource("TreeRound")
+
+[node name="Body" type="StaticBody3D" parent="Tree1"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree1/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Tree2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.162, 0, 0.4899, 0, 1.261, 0, -0.4899, 0, 1.162, -19.46, -0.05, -2)
+mesh = ExtResource("TreePine")
+
+[node name="Body" type="StaticBody3D" parent="Tree2"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree2/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Bin1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.09001, 0, -0.9959, 0, 1, 0, 0.9959, 0, 0.09001, -6.5, 0.12, 3.351)
+mesh = ExtResource("Bin")
+
+[node name="LampPost1" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -6.7, 0.12, 11.6)
+mesh = ExtResource("LampPost")
+
+[node name="Body" type="StaticBody3D" parent="LampPost1"]
+
+[node name="Shape" type="CollisionShape3D" parent="LampPost1/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("post")
+
+[node name="House2" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -13.6, -0.05, -12.5)
+mesh = ExtResource("HouseBlue")
+
+[node name="Body" type="StaticBody3D" parent="House2"]
+
+[node name="Shape" type="CollisionShape3D" parent="House2/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("house")
+
+[node name="Fence3" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -7.6, -0.05, -16.1)
+mesh = ExtResource("Fence")
+
+[node name="Fence4" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -7.6, -0.05, -8.9)
+mesh = ExtResource("Fence")
+
+[node name="Tree3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.2578, 0, 1.057, 0, 1.088, 0, -1.057, 0, 0.2578, -12.03, -0.05, -20.7)
+mesh = ExtResource("TreePine")
+
+[node name="Body" type="StaticBody3D" parent="Tree3"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree3/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Tree4" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.5823, 0, 0.9829, 0, 1.142, 0, -0.9829, 0, 0.5823, -19.83, -0.05, -18.5)
+mesh = ExtResource("TreeRound")
+
+[node name="Body" type="StaticBody3D" parent="Tree4"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree4/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Bin2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.1279, 0, -0.9918, 0, 1, 0, 0.9918, 0, 0.1279, -6.5, 0.12, -13.57)
+mesh = ExtResource("Bin")
+
+[node name="TrashBag1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.2948, 0, -1.103, 0, 1.142, 0, 1.103, 0, 0.2948, -6.4, 0.12, -14.6)
+mesh = ExtResource("TrashBag")
+
+[node name="House3" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -13.6, -0.05, -29)
+mesh = ExtResource("HousePink")
+
+[node name="Body" type="StaticBody3D" parent="House3"]
+
+[node name="Shape" type="CollisionShape3D" parent="House3/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("house")
+
+[node name="Fence5" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -7.6, -0.05, -32.6)
+mesh = ExtResource("Fence")
+
+[node name="Fence6" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -7.6, -0.05, -25.4)
+mesh = ExtResource("Fence")
+
+[node name="Tree5" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.4021, 0, 0.9248, 0, 1.008, 0, -0.9248, 0, 0.4021, -12.1, -0.05, -37.2)
+mesh = ExtResource("TreeRound")
+
+[node name="Body" type="StaticBody3D" parent="Tree5"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree5/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Tree6" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.455, 0, -1.368, 0, 1.442, 0, 1.368, 0, -0.455, -20.88, -0.05, -35)
+mesh = ExtResource("TreePine")
+
+[node name="Body" type="StaticBody3D" parent="Tree6"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree6/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Bin3" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.1237, 0, -0.9923, 0, 1, 0, 0.9923, 0, -0.1237, -6.5, 0.12, -29.67)
+mesh = ExtResource("Bin")
+
+[node name="TrashBag2" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.9701, 0, -0.5218, 0, 1.102, 0, 0.5218, 0, -0.9701, -6.4, 0.12, -31.1)
+mesh = ExtResource("TrashBag")
+
+[node name="TrashBag3" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.948, 0, 0.1007, 0, 0.9533, 0, -0.1007, 0, -0.948, -6.65, 0.12, -31.65)
+mesh = ExtResource("TrashBag")
+
+[node name="LampPost2" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -6.7, 0.12, -21.4)
+mesh = ExtResource("LampPost")
+
+[node name="Body" type="StaticBody3D" parent="LampPost2"]
+
+[node name="Shape" type="CollisionShape3D" parent="LampPost2/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("post")
+
+[node name="House4" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -13.6, -0.05, -45.5)
+mesh = ExtResource("HouseCream")
+
+[node name="Body" type="StaticBody3D" parent="House4"]
+
+[node name="Shape" type="CollisionShape3D" parent="House4/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("house")
+
+[node name="Fence7" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -7.6, -0.05, -49.1)
+mesh = ExtResource("Fence")
+
+[node name="Fence8" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -7.6, -0.05, -41.9)
+mesh = ExtResource("Fence")
+
+[node name="Tree7" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.055, 0, 0.6268, 0, 1.227, 0, -0.6268, 0, 1.055, -11.45, -0.05, -53.7)
+mesh = ExtResource("TreePine")
+
+[node name="Body" type="StaticBody3D" parent="Tree7"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree7/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Tree8" type="MeshInstance3D" parent="."]
+transform = Transform3D(-1.207, 0, -0.1754, 0, 1.22, 0, 0.1754, 0, -1.207, -21.6, -0.05, -51.5)
+mesh = ExtResource("TreeRound")
+
+[node name="Body" type="StaticBody3D" parent="Tree8"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree8/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Bin4" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.02171, 0, -0.9998, 0, 1, 0, 0.9998, 0, 0.02171, -6.5, 0.12, -46.15)
+mesh = ExtResource("Bin")
+
+[node name="RightSidewalk" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5.5, -0.03, -22)
+metadata/surface = ExtResource("asphalt_surface")
+
+[node name="Shape" type="CollisionShape3D" parent="RightSidewalk"]
+shape = SubResource("walk_shape")
+
+[node name="Walk" type="MeshInstance3D" parent="RightSidewalk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.1, 0, 0)
+mesh = SubResource("walk_mesh")
+
+[node name="Curb" type="MeshInstance3D" parent="RightSidewalk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1.4, 0, 0)
+mesh = SubResource("curb_mesh")
+
+[node name="House5" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 13.6, -0.05, 4)
+mesh = ExtResource("HousePink")
+
+[node name="Body" type="StaticBody3D" parent="House5"]
+
+[node name="Shape" type="CollisionShape3D" parent="House5/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("house")
+
+[node name="Fence9" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 7.6, -0.05, 0.4)
+mesh = ExtResource("Fence")
+
+[node name="Fence10" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 7.6, -0.05, 7.6)
+mesh = ExtResource("Fence")
+
+[node name="Tree9" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.3957, 0, -1.003, 0, 1.078, 0, 1.003, 0, 0.3957, 12.26, -0.05, -4.2)
+mesh = ExtResource("TreePine")
+
+[node name="Body" type="StaticBody3D" parent="Tree9"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree9/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Tree10" type="MeshInstance3D" parent="."]
+transform = Transform3D(-1.145, 0, -0.5556, 0, 1.272, 0, 0.5556, 0, -1.145, 20.24, -0.05, -2)
+mesh = ExtResource("TreeRound")
+
+[node name="Body" type="StaticBody3D" parent="Tree10"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree10/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Bin5" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.05843, 0, 0.9983, 0, 1, 0, -0.9983, 0, 0.05843, 6.5, 0.12, 2.897)
+mesh = ExtResource("Bin")
+
+[node name="House6" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 13.6, -0.05, -12.5)
+mesh = ExtResource("HouseCream")
+
+[node name="Body" type="StaticBody3D" parent="House6"]
+
+[node name="Shape" type="CollisionShape3D" parent="House6/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("house")
+
+[node name="Fence11" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 7.6, -0.05, -16.1)
+mesh = ExtResource("Fence")
+
+[node name="Fence12" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 7.6, -0.05, -8.9)
+mesh = ExtResource("Fence")
+
+[node name="Tree11" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.8856, 0, 0.235, 0, 0.9162, 0, -0.235, 0, 0.8856, 12.13, -0.05, -20.7)
+mesh = ExtResource("TreeRound")
+
+[node name="Body" type="StaticBody3D" parent="Tree11"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree11/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Tree12" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.1466, 0, 1.306, 0, 1.314, 0, -1.306, 0, -0.1466, 20.88, -0.05, -18.5)
+mesh = ExtResource("TreePine")
+
+[node name="Body" type="StaticBody3D" parent="Tree12"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree12/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Bin6" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.04713, 0, 0.9989, 0, 1, 0, -0.9989, 0, 0.04713, 6.5, 0.12, -13.42)
+mesh = ExtResource("Bin")
+
+[node name="TrashBag4" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.916, 0, -0.2829, 0, 0.9587, 0, 0.2829, 0, 0.916, 6.4, 0.12, -14.6)
+mesh = ExtResource("TrashBag")
+
+[node name="LampPost3" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 6.7, 0.12, -4.9)
+mesh = ExtResource("LampPost")
+
+[node name="Body" type="StaticBody3D" parent="LampPost3"]
+
+[node name="Shape" type="CollisionShape3D" parent="LampPost3/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("post")
+
+[node name="House7" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 13.6, -0.05, -29)
+mesh = ExtResource("HouseBlue")
+
+[node name="Body" type="StaticBody3D" parent="House7"]
+
+[node name="Shape" type="CollisionShape3D" parent="House7/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("house")
+
+[node name="Fence13" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 7.6, -0.05, -32.6)
+mesh = ExtResource("Fence")
+
+[node name="Fence14" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 7.6, -0.05, -25.4)
+mesh = ExtResource("Fence")
+
+[node name="Tree13" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.3896, 0, 1.052, 0, 1.121, 0, -1.052, 0, 0.3896, 11.33, -0.05, -37.2)
+mesh = ExtResource("TreePine")
+
+[node name="Body" type="StaticBody3D" parent="Tree13"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree13/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Tree14" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.748, 0, 1.182, 0, 1.399, 0, -1.182, 0, -0.748, 19.83, -0.05, -35)
+mesh = ExtResource("TreeRound")
+
+[node name="Body" type="StaticBody3D" parent="Tree14"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree14/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Bin7" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.01756, 0, 0.9998, 0, 1, 0, -0.9998, 0, -0.01756, 6.5, 0.12, -30.01)
+mesh = ExtResource("Bin")
+
+[node name="TrashBag5" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.6089, 0, -0.7034, 0, 0.9303, 0, 0.7034, 0, 0.6089, 6.4, 0.12, -31.1)
+mesh = ExtResource("TrashBag")
+
+[node name="TrashBag6" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9032, 0, 0.35, 0, 0.9687, 0, -0.35, 0, 0.9032, 6.65, 0.12, -31.65)
+mesh = ExtResource("TrashBag")
+
+[node name="House8" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 13.6, -0.05, -45.5)
+mesh = ExtResource("HousePink")
+
+[node name="Body" type="StaticBody3D" parent="House8"]
+
+[node name="Shape" type="CollisionShape3D" parent="House8/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("house")
+
+[node name="Fence15" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 7.6, -0.05, -49.1)
+mesh = ExtResource("Fence")
+
+[node name="Fence16" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 7.6, -0.05, -41.9)
+mesh = ExtResource("Fence")
+
+[node name="Tree15" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.8376, 0, -0.5147, 0, 0.9831, 0, 0.5147, 0, -0.8376, 12.03, -0.05, -53.7)
+mesh = ExtResource("TreeRound")
+
+[node name="Body" type="StaticBody3D" parent="Tree15"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree15/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Tree16" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.6216, 0, 1.123, 0, 1.284, 0, -1.123, 0, 0.6216, 19.99, -0.05, -51.5)
+mesh = ExtResource("TreePine")
+
+[node name="Body" type="StaticBody3D" parent="Tree16"]
+
+[node name="Shape" type="CollisionShape3D" parent="Tree16/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("trunk")
+
+[node name="Bin8" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.05915, 0, 0.9982, 0, 1, 0, -0.9982, 0, -0.05915, 6.5, 0.12, -46.67)
+mesh = ExtResource("Bin")
+
+[node name="LampPost4" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 6.7, 0.12, -37.9)
+mesh = ExtResource("LampPost")
+
+[node name="Body" type="StaticBody3D" parent="LampPost4"]
+
+[node name="Shape" type="CollisionShape3D" parent="LampPost4/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("post")

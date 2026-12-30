@@ -3,6 +3,7 @@
 [ext_resource type="Resource" path="res://Track/Surfaces/Asphalt.tres" id="asphalt_surface"]
 [ext_resource type="Resource" path="res://Track/Surfaces/Dirt.tres" id="dirt_surface"]
 [ext_resource type="Resource" path="res://Track/Surfaces/Grass.tres" id="grass_surface"]
+[ext_resource type="PackedScene" path="res://Track/Roadside.tscn" id="roadside"]
 
 [sub_resource type="StandardMaterial3D" id="asphalt"]
 albedo_color = Color(0.27, 0.27, 0.3, 1)
@@ -24,6 +25,8 @@ material = SubResource("concrete")
 size = Vector3(16, 5, 1)
 
 [node name="TestTrack" type="Node3D"]
+
+[node name="Roadside" parent="." instance=ExtResource("roadside")]
 
 [node name="Grass" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, -0.55, -60)

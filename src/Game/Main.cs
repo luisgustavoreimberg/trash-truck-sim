@@ -41,6 +41,7 @@ public partial class Main : Node3D
     {
         if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
         if (key.Keycode == Key.C) _isFull = !_isFull;
+        if (key.Keycode == Key.H) _readout.Visible = !_readout.Visible;
         var spot = key.Keycode switch
         {
             Key.Key1 => "Flat",
@@ -77,7 +78,7 @@ public partial class Main : Node3D
         var hottest = truck.Wheels.Select(w => w.Brake).MaxBy(b => b.TemperatureC)!;
         _readout.Text = "Teclado: W/S aceleram e freiam, A/D viram (ou setas), R ré, M manual, Q/E marchas, V câmera, botão direito do mouse olha em volta\n"
             + "Controle: RT acelera, LT freia, analógico esquerdo vira, B ré, X manual, LB/RB marchas, Y câmera, analógico direito olha em volta\n"
-            + "C vazio ou cheio   Soltar o caminhão: 1 plano  2 curva  3 rampa  4 terra  5 descida longa\n\n"
+            + "C vazio ou cheio   H esconde este painel   Soltar o caminhão: 1 plano  2 curva  3 rampa  4 terra  5 descida longa\n\n"
             + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h   Marcha: {GearLabel(truck.Powertrain.Gear)}   "
             + $"Câmbio: {(truck.Commands.ManualGear is null ? "automático" : "manual")}   Motor: {truck.Powertrain.EngineRpm:0} rpm   "
             + $"Peso: {truck.Mass:0} kg\n"

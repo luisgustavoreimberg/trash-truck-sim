@@ -3,50 +3,15 @@
 [ext_resource type="Script" path="res://Truck/Truck.cs" id="truck"]
 [ext_resource type="Script" path="res://Truck/Wheel.cs" id="wheel"]
 [ext_resource type="Resource" path="res://Truck/SmallTruck.tres" id="spec"]
+[ext_resource type="ArrayMesh" path="res://Truck/Models/Truck.res" id="model"]
+[ext_resource type="ArrayMesh" path="res://Truck/Models/Glass.res" id="glass"]
+[ext_resource type="ArrayMesh" path="res://Truck/Models/Wheel.res" id="wheel_model"]
 
 [sub_resource type="BoxShape3D" id="cab_shape"]
 size = Vector3(2, 1.7, 1.5)
 
 [sub_resource type="BoxShape3D" id="body_shape"]
 size = Vector3(2.1, 1.9, 4)
-
-[sub_resource type="StandardMaterial3D" id="cab_color"]
-albedo_color = Color(0.95, 0.95, 0.9, 1)
-
-[sub_resource type="StandardMaterial3D" id="body_color"]
-albedo_color = Color(0.2, 0.55, 0.3, 1)
-
-[sub_resource type="StandardMaterial3D" id="glass_color"]
-albedo_color = Color(0.15, 0.2, 0.25, 1)
-
-[sub_resource type="StandardMaterial3D" id="tire_color"]
-albedo_color = Color(0.1, 0.1, 0.1, 1)
-
-[sub_resource type="BoxMesh" id="cab_mesh"]
-material = SubResource("cab_color")
-size = Vector3(2, 1.7, 1.5)
-
-[sub_resource type="BoxMesh" id="body_mesh"]
-material = SubResource("body_color")
-size = Vector3(2.1, 1.9, 4)
-
-[sub_resource type="BoxMesh" id="glass_mesh"]
-material = SubResource("glass_color")
-size = Vector3(1.8, 0.7, 0.05)
-
-[sub_resource type="CylinderMesh" id="tire_mesh"]
-material = SubResource("tire_color")
-top_radius = 0.4
-bottom_radius = 0.4
-height = 0.28
-radial_segments = 16
-
-[sub_resource type="StandardMaterial3D" id="hub_color"]
-albedo_color = Color(0.75, 0.75, 0.72, 1)
-
-[sub_resource type="BoxMesh" id="hub_mesh"]
-material = SubResource("hub_color")
-size = Vector3(0.12, 0.3, 0.6)
 
 [node name="Truck" type="RigidBody3D"]
 linear_damp_mode = 1
@@ -62,17 +27,11 @@ shape = SubResource("cab_shape")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.6)
 shape = SubResource("body_shape")
 
-[node name="Cab" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, -2.25)
-mesh = SubResource("cab_mesh")
+[node name="Model" type="MeshInstance3D" parent="."]
+mesh = ExtResource("model")
 
-[node name="Body" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.6)
-mesh = SubResource("body_mesh")
-
-[node name="Windshield" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, -3.01)
-mesh = SubResource("glass_mesh")
+[node name="Glass" type="MeshInstance3D" parent="."]
+mesh = ExtResource("glass")
 layers = 2
 
 [node name="CabCamera" type="Camera3D" parent="."]
@@ -86,10 +45,7 @@ Steers = true
 
 [node name="Tire" type="MeshInstance3D" parent="FrontLeft"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, -0.5, 0)
-mesh = SubResource("tire_mesh")
-
-[node name="HubBar" type="MeshInstance3D" parent="FrontLeft/Tire"]
-mesh = SubResource("hub_mesh")
+mesh = ExtResource("wheel_model")
 
 [node name="FrontRight" type="RayCast3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.8, -1.65)
@@ -98,10 +54,7 @@ Steers = true
 
 [node name="Tire" type="MeshInstance3D" parent="FrontRight"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, -0.5, 0)
-mesh = SubResource("tire_mesh")
-
-[node name="HubBar" type="MeshInstance3D" parent="FrontRight/Tire"]
-mesh = SubResource("hub_mesh")
+mesh = ExtResource("wheel_model")
 
 [node name="RearLeft" type="RayCast3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.8, 1.65)
@@ -110,10 +63,7 @@ Drives = true
 
 [node name="Tire" type="MeshInstance3D" parent="RearLeft"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, -0.5, 0)
-mesh = SubResource("tire_mesh")
-
-[node name="HubBar" type="MeshInstance3D" parent="RearLeft/Tire"]
-mesh = SubResource("hub_mesh")
+mesh = ExtResource("wheel_model")
 
 [node name="RearRight" type="RayCast3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.8, 1.65)
@@ -122,7 +72,4 @@ Drives = true
 
 [node name="Tire" type="MeshInstance3D" parent="RearRight"]
 transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, -0.5, 0)
-mesh = SubResource("tire_mesh")
-
-[node name="HubBar" type="MeshInstance3D" parent="RearRight/Tire"]
-mesh = SubResource("hub_mesh")
+mesh = ExtResource("wheel_model")
