@@ -31,10 +31,10 @@ public partial class Main : Node3D
         _chaseCamera = GetNode<ChaseCamera>("ChaseCamera");
         _readout = GetNode<Label>("Readout");
 
-        var shift = new Shift(new Route([new CollectionStop(wasteKg: 40)]));
-        GD.Print($"Turno iniciado. Paradas pendentes: {shift.PendingStops.Count}");
-
         DropTruckAt("Village/Spots/Start");
+
+        var shift = new Shift(new Route([new CollectionStop(wasteKg: 40)]), _truck!.Spec.PayloadCapacityKg);
+        GD.Print($"Turno iniciado. Paradas pendentes: {shift.PendingStops.Count}");
     }
 
     public override void _UnhandledKeyInput(InputEvent @event)
