@@ -2,7 +2,7 @@
 
 Todas as versões do jogo, do protótipo ao lançamento. Este arquivo mostra versões, pontos e progresso. Os detalhes de cada tarefa ficam na spec e nos tickets da versão. Os termos seguem o [glossário](../../GLOSSARY.md).
 
-**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 a T11 e T20 concluídas. Física e Godot aprovados pelo usuário em 29/12/2026. Próximo passo: T12 (T13 pode andar em paralelo).
+**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 a T12 e T20 concluídas. Física e Godot aprovados pelo usuário em 29/12/2026. Próximo passo: T13.
 
 | Versão | Entrega | Situação |
 |---|---|---|
@@ -111,9 +111,9 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
 - [x] [**T11 · Bloqueio de obras**](../../.scratch/v0.1/issues/11-bloqueio-de-obras.md) · 2 pontos · depende de: T10
   - [x] (1) Peça reutilizável com barreiras, cones e placa "em obras"
   - [x] (1) Bloqueios em todas as vias inacabadas, com verificação de que nenhuma ficou aberta
-- [ ] [**T12 · Pisos do vilarejo**](../../.scratch/v0.1/issues/12-pisos-do-vilarejo.md) · 2 pontos · depende de: T10
-  - [ ] (1) Asfalto e terra ligados à aderência de T03
-  - [ ] (1) Diferença visual clara entre os pisos
+- [x] [**T12 · Pisos do vilarejo**](../../.scratch/v0.1/issues/12-pisos-do-vilarejo.md) · 2 pontos · depende de: T10
+  - [x] (1) Asfalto e terra ligados à aderência de T03
+  - [x] (1) Diferença visual clara entre os pisos
 - [ ] [**T21 · Arte do vilarejo**](../../.scratch/v0.1/issues/21-arte-do-vilarejo.md) · 8 pontos · depende de: T10, T12
   - [ ] (3) Mais modelos: casas, comércio, usina, placas, árvores e cercas
   - [ ] (2) Distribuir pelas vias, com colisão no que parece sólido

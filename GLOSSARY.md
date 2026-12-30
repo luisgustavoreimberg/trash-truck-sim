@@ -45,7 +45,7 @@ Fechamento visível, sinalizado como "em obras", no ponto em que uma via ainda n
 _Avoid_: Parede invisível, limite do mapa
 
 **Piso** (`Surface`):
-Material de uma via ou terreno, como asfalto, terra ou grama, que determina a aderência dos pneus.
+Material de uma via ou terreno, como asfalto, terra ou grama, que determina a aderência dos pneus e a aparência da via.
 _Avoid_: Chão, terreno, superfície
 
 ### Recipientes e carga

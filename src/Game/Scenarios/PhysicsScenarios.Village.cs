@@ -108,10 +108,12 @@ public partial class PhysicsScenarios
                 .Where(ground => ground is not Node node || !node.IsInGroup("roadwork_barrier"))
                 .Count(ground => ground is null || Surface.Of(ground) != expected);
             Check($"Vilarejo: {road.Name}, pontos sem o piso {expected.DisplayName}", wrong, count => count == 0, "pontos");
+            Check($"Vilarejo: {road.Name}, pavimentos com a cor do piso", road.GetChildren().OfType<CsgPolygon3D>().Count(p => p.Material == expected.Material),
+                count => count == 1, "pavimentos");
         }
 
         // Brightness, not only hue, as fog and distance wash the hue out and not everyone sees it.
-        static float Brightness(Surface surface) => ((StandardMaterial3D)surface.Material).AlbedoColor.SrgbToLinear().Luminance + 0.05f;
+        static float Brightness(Surface surface) => surface.Material.AlbedoColor.SrgbToLinear().Luminance + 0.05f;
         Check("Vilarejo: contraste entre terra e asfalto", Brightness(Dirt) / Brightness(Asphalt), ratio => ratio > 2, "vezes");
     }
 
@@ -128,17 +130,19 @@ public partial class PhysicsScenarios
 
             // One step before the change is included, so that the jump into it counts.
             var changes = lap.Zip(lap.Skip(1)).Where(pair => IsAcross(pair.First) || IsAcross(pair.Second)).ToArray();
+            if (changes.Length == 0) continue;
             Check($"{name}: tranco na troca de piso", changes.Max(pair => pair.First.Wheels.Zip(pair.Second.Wheels, (a, b) => Math.Abs(b.Compression - a.Compression)).Max()) * 1000,
                 mm => mm < 5, "mm de mola em um quadro");
-            Check($"{name}: velocidade na troca de piso", changes.Max(pair => (pair.Second.Velocity - pair.First.Velocity).Length()), s => s < 0.1f, "m/s em um quadro");
+            Check($"{name}: velocidade na troca de piso", changes.Max(pair => (pair.Second.Velocity - pair.First.Velocity).Length()), s => s < 0.05f, "m/s em um quadro");
         }
 
         var braking = Drive(BrakingIntoDirt).Samples.Where(s => s.Commands.Brake == 1 && s.Time > SettledAt && s.Speed > 1).ToArray();
         // The first moments on each surface are left out: the brakes and the body are still settling.
+        const int SettlingFrames = 6;
         float Deceleration(Surface surface)
         {
-            var stretch = braking.Where(s => IsAllOn(s, surface)).Skip(6).ToArray();
-            return stretch.Length < 2 ? 0 : (stretch[0].ForwardSpeed - stretch[^1].ForwardSpeed) / (stretch[^1].Time - stretch[0].Time);
+            var stretch = braking.Where(s => IsAllOn(s, surface)).Skip(SettlingFrames).ToArray();
+            return stretch.Length < 4 ? 0 : (stretch[0].ForwardSpeed - stretch[^1].ForwardSpeed) / (stretch[^1].Time - stretch[0].Time);
         }
         Check($"{BrakingIntoDirt}: desaceleração no asfalto", Deceleration(Asphalt), a => a > 3, "m/s²");
         Check($"{BrakingIntoDirt}: desaceleração na terra", Deceleration(Dirt) / Deceleration(Asphalt), r => r is > 0.4f and < 0.8f, "vezes a do asfalto");

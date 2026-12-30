@@ -24,7 +24,7 @@ public partial class Surface : Resource
     [Export] public bool IsRoad { get; set; }
 
     /// <summary>How the ground looks, so that what the player sees is what the tires feel.</summary>
-    [Export] public Material Material { get; set; } = null!;
+    [Export] public StandardMaterial3D Material { get; set; } = null!;
 
     /// <summary>Null, plus an error in the log, when the collider does not declare a surface.</summary>
     public static Surface? Of(GodotObject collider)
