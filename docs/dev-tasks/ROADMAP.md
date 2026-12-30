@@ -103,7 +103,7 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
   - [x] (2) Ajustar os parâmetros a partir dos testes do usuário
   - [x] (1) **Decisão do usuário:** seguir com a física e a engine, ou reavaliar o [ADR 0001](../adr/0001-godot-com-fisica-de-veiculo-propria.md)
 
-### Etapa B: Vilarejo (9 pontos)
+### Etapa B: Vilarejo (17 pontos)
 
 - [x] [**T10 · Vias do vilarejo**](../../.scratch/v0.1/issues/10-vias-do-vilarejo.md) · 5 pontos · depende de: T09
   - [x] (3) Pequena avenida, ruas estreitas, estrada de terra, subida e descida íngremes, em um trajeto curto
@@ -114,6 +114,11 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
 - [ ] [**T12 · Pisos do vilarejo**](../../.scratch/v0.1/issues/12-pisos-do-vilarejo.md) · 2 pontos · depende de: T10
   - [ ] (1) Asfalto e terra ligados à aderência de T03
   - [ ] (1) Diferença visual clara entre os pisos
+- [ ] [**T21 · Arte do vilarejo**](../../.scratch/v0.1/issues/21-arte-do-vilarejo.md) · 8 pontos · depende de: T10, T12
+  - [ ] (3) Mais modelos: casas, comércio, usina, placas, árvores e cercas
+  - [ ] (2) Distribuir pelas vias, com colisão no que parece sólido
+  - [ ] (2) Caminhão: interior da cabine, luzes de freio e de ré
+  - [ ] (1) Desempenho com o vilarejo completo
 
 ### Etapa C: Coleta e recompensa (27 pontos)
 
@@ -139,11 +144,11 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
 
 ### Etapa D: Validação (5 pontos)
 
-- [ ] [**T19 · Teste completo da versão**](../../.scratch/v0.1/issues/19-teste-da-versao.md) · 5 pontos · depende de: T11, T12, T17, T18
+- [ ] [**T19 · Teste completo da versão**](../../.scratch/v0.1/issues/19-teste-da-versao.md) · 5 pontos · depende de: T11, T12, T17, T18, T21
   - [ ] (2) Roteiro de teste jogado pelo usuário, cobrindo os critérios da versão
   - [ ] (3) Correções e ajustes encontrados
 
-**Total: 81 pontos.** As tarefas de maior risco são T03 (pneus) e T14 (coleta).
+**Total: 89 pontos.** As tarefas de maior risco são T03 (pneus) e T14 (coleta).
 
 ### Justificativa dos pontos e execução
 
@@ -169,6 +174,7 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
 | T18 | 3 | Liga partes prontas e mostra o resumo | Sessão principal |
 | T19 | 5 | O volume de correções só aparece ao jogar | Sessão principal, com o usuário |
 | T20 | 3 | Poucas regras, mas a qualidade do som exige ajuste de ouvido | Sessão principal |
+| T21 | 8 | Muitas peças simples; o risco é o desempenho e o visual depender do gosto do usuário | Sessão principal |
 
 ### Regras de pagamento
 

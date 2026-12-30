@@ -2,7 +2,7 @@
 
 **What to build:** O usuário joga a v0.1 completa e confirma se ela cumpriu seu objetivo.
 
-**Blocked by:** [11: Bloqueio de obras](11-bloqueio-de-obras.md), [12: Pisos do vilarejo](12-pisos-do-vilarejo.md), [17: Painel de direção](17-painel-de-direcao.md), [18: Início e fim do turno](18-inicio-e-fim-do-turno.md)
+**Blocked by:** [11: Bloqueio de obras](11-bloqueio-de-obras.md), [12: Pisos do vilarejo](12-pisos-do-vilarejo.md), [17: Painel de direção](17-painel-de-direcao.md), [18: Início e fim do turno](18-inicio-e-fim-do-turno.md), [21: Arte do vilarejo](21-arte-do-vilarejo.md)
 
 **Status:** ready-for-human
 
@@ -17,3 +17,11 @@
 - [ ] Valores de dinheiro, energia e XP foram calibrados
 - [ ] Todos os testes automáticos passam
 - [ ] **O usuário confirmou** os cinco critérios
+
+## Limitações conhecidas até a T10
+
+- O controle só foi testado com eventos simulados. Falta testar com um de verdade.
+- Um único golpe de volante, de um lado ao outro até o fim, a 50 km/h e cheio, pode tombar.
+- Freio totalmente superaquecido, cheio, na rampa de 25%: segura por pouca margem, sem teste.
+- `dotnet build -c Release` compila o jogo como Debug. Rever antes de exportar.
+- Ao fechar o jogo, aparece um aviso de 2 objetos não liberados, vindo do áudio.
