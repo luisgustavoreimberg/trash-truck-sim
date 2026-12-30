@@ -15,12 +15,16 @@ public partial class Truck : RigidBody3D
     public Powertrain Powertrain { get; private set; } = null!;
     public SideArm Arm { get; private set; } = null!;
     public Compactor Compactor { get; private set; } = null!;
+    public Tailgate Tailgate { get; private set; } = null!;
+
+    /// <summary>Set while the arm or the tailgate works, to hold the truck in place.</summary>
+    public bool IsHeld { get; set; }
 
     /// <summary>Stay in effect until replaced. Players and tests drive only through here.</summary>
     public TruckCommands Commands { get; set; }
 
-    /// <summary>What the truck does about them: while the arm moves it stays braked, whatever the driver asks.</summary>
-    public TruckCommands ObeyedCommands => Arm.IsMoving ? Commands with { Throttle = 0, Brake = 1 } : Commands;
+    /// <summary>What the truck does about them: while held it stays braked, whatever the driver asks.</summary>
+    public TruckCommands ObeyedCommands => IsHeld ? Commands with { Throttle = 0, Brake = 1 } : Commands;
 
     /// <summary>Weight the truck is to carry, up to its capacity. It comes on, or off, over a moment.</summary>
     public float PayloadKg { get; set; }
@@ -38,6 +42,7 @@ public partial class Truck : RigidBody3D
         Powertrain = new Powertrain(this);
         Arm = GetNode<SideArm>("Arm");
         Compactor = GetNode<Compactor>("Compactor");
+        Tailgate = GetNode<Tailgate>("Tailgate");
     }
 
     public override void _PhysicsProcess(double delta)

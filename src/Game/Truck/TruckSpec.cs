@@ -170,4 +170,15 @@ public partial class TruckSpec : Resource
 
     [Export] public float BinEmptyingTime { get; set; }
     [Export] public float CompactionTime { get; set; }
+
+    /// <summary>How far from the middle of the unloading bay the truck may be, to the sides (X) and along it (Y), in m.</summary>
+    [Export] public Vector2 BayTolerance { get; set; }
+
+    /// <summary>Largest angle between the truck and the unloading bay.</summary>
+    [Export] public float MaxBayAngleDegrees { get; set; }
+
+    /// <summary>To open the tailgate, and the same to close it, in s.</summary>
+    [Export] public float TailgateTime { get; set; }
+
+    [Export] public float UnloadingTime { get; set; }
 }

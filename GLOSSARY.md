@@ -36,6 +36,10 @@ _Avoid_: Queimadouro, centro de coleta, ponto de coleta, lixão
 Sede da empresa, com a garagem e a gestão. É vizinha da usina, mas é um lugar distinto dela.
 _Avoid_: Centro de coleta, usina
 
+**Vaga de descarga** (`UnloadingBay`):
+Lugar marcado em frente à usina onde o caminhão entra de ré para descarregar.
+_Avoid_: Doca, baia
+
 **Via** (`Road`):
 Caminho por onde os veículos circulam, com uma largura e um piso. Cada extremidade é conectada, quando leva a outra via ou a um lugar, ou inacabada.
 _Avoid_: Pista, rota

@@ -22,12 +22,34 @@ public partial class CollectionNotice : Label
             CollectionPhase.Lowering => "Devolvendo a lixeira",
             CollectionPhase.AwaitingCompaction => "Acione o compactador: G, ou direcional para cima",
             CollectionPhase.Compacting => "Compactando",
-            _ => DescribeNearbyBin(collector),
+            CollectionPhase.OpeningTailgate => "Abrindo a tampa traseira",
+            CollectionPhase.Unloading => $"Descarregando {collector.LastDeliveryKg:0} kg",
+            CollectionPhase.ClosingTailgate => "Fechando a tampa traseira",
+            _ => collector.IsNearBay ? DescribeBay(collector) : DescribeNearbyBin(collector),
         };
         var warning = collector.NextStopThatDoesNotFit is { } stop
             ? $"A próxima lixeira não cabe no compactador ({stop.WasteKg:0} kg): descarregue na usina antes" : "";
         return string.Join("\n", new[] { now, warning }.Where(line => line != ""));
     }
+
+    private static string DescribeBay(Collector collector)
+    {
+        if (collector.LastDeliveryKg is { } delivered) return $"Entregue: {delivered:0} kg. Total do turno: {collector.DeliveredKg:0} kg";
+        if (collector.CollectedKg == 0) return "Usina: não há carga do turno para descarregar";
+        if (collector.BayProblems.Count == 0) return "Posição válida. Descarregue: G, ou direcional para cima";
+        return "Vaga de descarga: " + string.Join(", ", collector.BayProblems.Select(problem => Describe(problem, collector.BayPlacement)));
+    }
+
+    private static string Describe(BayProblem problem, BayPlacement placement) => problem switch
+    {
+        BayProblem.FacingPlant => "entre de ré, com a traseira para a usina",
+        BayProblem.TooFarBack => $"avance {placement.Ahead:0.0} m",
+        BayProblem.TooFarForward => $"recue {-placement.Ahead:0.0} m",
+        BayProblem.TooFarLeft => $"a vaga está {placement.Side:0.0} m à direita do caminhão",
+        BayProblem.TooFarRight => $"a vaga está {-placement.Side:0.0} m à esquerda do caminhão",
+        BayProblem.Crooked => $"endireite {placement.AngleDegrees:0}°",
+        _ => "pare o caminhão",
+    };
 
     private static string DescribeNearbyBin(Collector collector)
     {

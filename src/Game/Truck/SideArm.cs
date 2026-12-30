@@ -35,9 +35,6 @@ public partial class SideArm : Node3D
     private Node3D _frontJaw = null!;
     private Node3D _rearJaw = null!;
 
-    /// <summary>Holds the truck in place for as long as it is true.</summary>
-    public bool IsMoving { get; set; }
-
     public override void _Ready()
     {
         _mast = GetNode<Node3D>("Mast");

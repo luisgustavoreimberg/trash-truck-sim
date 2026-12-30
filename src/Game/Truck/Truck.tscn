@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://Truck/Wheel.cs" id="wheel"]
 [ext_resource type="Resource" path="res://Truck/SmallTruck.tres" id="spec"]
 [ext_resource type="ArrayMesh" path="res://Truck/Models/Truck.res" id="model"]
+[ext_resource type="Script" path="res://Truck/Tailgate.cs" id="tailgate"]
+[ext_resource type="ArrayMesh" path="res://Truck/Models/Tailgate.res" id="tailgate_model"]
 [ext_resource type="ArrayMesh" path="res://Truck/Models/Glass.res" id="glass"]
 [ext_resource type="ArrayMesh" path="res://Truck/Models/Wheel.res" id="wheel_model"]
 [ext_resource type="Script" path="res://Truck/SideArm.cs" id="side_arm"]
@@ -100,6 +102,34 @@ mesh = ExtResource("arm_jaw")
 
 [node name="RearJaw" type="MeshInstance3D" parent="Arm/Gripper"]
 mesh = ExtResource("arm_jaw")
+
+[node name="Tailgate" type="Node3D" parent="."]
+script = ExtResource("tailgate")
+
+[node name="Door" type="MeshInstance3D" parent="Tailgate"]
+mesh = ExtResource("tailgate_model")
+
+[node name="Waste" type="Node3D" parent="Tailgate"]
+
+[node name="Bag1" type="MeshInstance3D" parent="Tailgate/Waste"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1, 1.5)
+mesh = ExtResource("trash_bag")
+
+[node name="Bag2" type="MeshInstance3D" parent="Tailgate/Waste"]
+transform = Transform3D(0.7, 0, 0.7, 0, 1, 0, -0.7, 0, 0.7, 0.45, 1.3, 1.5)
+mesh = ExtResource("trash_bag")
+
+[node name="Bag3" type="MeshInstance3D" parent="Tailgate/Waste"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0.9, 1.5)
+mesh = ExtResource("trash_bag")
+
+[node name="Bag4" type="MeshInstance3D" parent="Tailgate/Waste"]
+transform = Transform3D(0.7, 0, -0.7, 0, 1, 0, 0.7, 0, 0.7, -0.25, 1.5, 1.5)
+mesh = ExtResource("trash_bag")
+
+[node name="Bag5" type="MeshInstance3D" parent="Tailgate/Waste"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.55, 0.95, 1.5)
+mesh = ExtResource("trash_bag")
 
 [node name="Compactor" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.86)

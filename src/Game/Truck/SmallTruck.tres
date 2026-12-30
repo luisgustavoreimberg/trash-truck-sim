@@ -60,3 +60,7 @@ MaxCollectionSpeed = 0.1
 ArmLiftTime = 5.0
 BinEmptyingTime = 2.0
 CompactionTime = 4.0
+BayTolerance = Vector2(1, 1)
+MaxBayAngleDegrees = 10.0
+TailgateTime = 2.0
+UnloadingTime = 4.0

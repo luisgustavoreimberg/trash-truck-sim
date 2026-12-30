@@ -64,6 +64,9 @@ shape = ExtResource("walls_shape")
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -99, 0, 20)
 mesh = ExtResource("power_plant")
 
+[node name="UnloadingBay" type="Marker3D" parent="PowerPlant"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -12)
+
 [node name="Body" type="StaticBody3D" parent="PowerPlant"]
 
 [node name="Shape" type="CollisionShape3D" parent="PowerPlant/Body"]

@@ -39,7 +39,7 @@ public partial class Main : Node3D
         var bins = GetNode("Village/Bins").GetChildren().Cast<Bin>().ToArray();
         var truck = TruckScene.Instantiate<Truck>();
         _shift = new Shift(new Route(bins.Select(bin => bin.Stop)), truck.Spec.PayloadCapacityKg);
-        _collector = new Collector(_shift, bins);
+        _collector = new Collector(_shift, bins, GetNode<Marker3D>("Village/PowerPlant/UnloadingBay").GlobalTransform);
         DropAt("Village/Spots/Start", truck);
         GD.Print($"Turno iniciado. Paradas pendentes: {_shift.PendingStops.Count}");
     }
@@ -89,11 +89,11 @@ public partial class Main : Node3D
         var hottest = truck.Wheels.Select(w => w.Brake).MaxBy(b => b.TemperatureC)!;
         _readout.Text = "Teclado: W/S aceleram e freiam, A/D viram (ou setas), R ré, M manual, Q/E marchas, V câmera, botão direito do mouse olha em volta\n"
             + "Controle: RT acelera, LT freia, analógico esquerdo vira, B ré, X manual, LB/RB marchas, Y câmera, analógico direito olha em volta\n"
-            + "Coleta: F ou botão A aciona o braço, G ou direcional para cima aciona o compactador\n"
+            + "Coleta: F ou botão A aciona o braço, G ou direcional para cima aciona o compactador e, de ré na vaga da usina, descarrega\n"
             + "C carga de teste: cheio, vazio ou a do turno   H esconde este painel   Soltar o caminhão: 1 plano  2 curva  3 rampa  4 terra  5 descida longa  6 pátio  7 vilarejo  8 descida do vilarejo\n\n"
             + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h   Marcha: {GearLabel(truck.Powertrain.Gear)}   "
             + $"Câmbio: {(truck.Commands.ManualGear is null ? "automático" : "manual")}   Motor: {truck.Powertrain.EngineRpm:0} rpm   "
-            + $"Peso: {truck.Mass:0} kg   Carga do turno: {_shift.PayloadKg:0} kg\n"
+            + $"Peso: {truck.Mass:0} kg   Carga do turno: {_shift.PayloadKg:0} kg   Entregue: {_shift.DeliveredKg:0} kg\n"
             + $"Freio mais quente: {hottest.TemperatureC:0} °C, com {hottest.Strength(truck.Spec) * 100:0}% da força\n\n"
             + "Compressão, força no piso, velocidade da banda e piso por roda\n" + string.Join("\n", wheels);
     }

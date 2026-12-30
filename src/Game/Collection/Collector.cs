@@ -15,15 +15,18 @@ public enum CollectionPhase
     /// <summary>The waste is in the hopper, and the arm does not work until the driver has it compacted.</summary>
     AwaitingCompaction,
     Compacting,
+    OpeningTailgate,
+    Unloading,
+    ClosingTailgate,
 }
 
 /// <summary>
-/// Collects the bins of a shift with the arm and the compactor of a truck, on the driver's commands.
+/// Collects the bins of a shift with the arm and the compactor of a truck, and unloads it at the plant, on the driver's commands.
 /// It outlives the truck: another one may take its place at any moment.
 /// </summary>
-public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins)
+public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins, Transform3D unloadingBay)
 {
-    /// <summary>Close enough for the driver to be heading for the bin, in m.</summary>
+    /// <summary>Close enough for the driver to be heading for the bin, or for the unloading bay, in m.</summary>
     private const float NearbyDistance = 15;
 
     private Truck _truck = null!;
@@ -51,6 +54,23 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins)
     public CollectionStop? NextStopThatDoesNotFit =>
         shift.NextStop is { } next && shift.RefusalFor(next) == CollectionRefusal.DoesNotFit ? next : null;
 
+    /// <summary>Whether the truck is close to the unloading bay of the plant.</summary>
+    public bool IsNearBay { get; private set; }
+
+    public BayPlacement BayPlacement { get; private set; }
+
+    /// <summary>What to correct to be able to unload. Means nothing away from the bay.</summary>
+    public IReadOnlyList<BayProblem> BayProblems { get; private set; } = [];
+
+    /// <summary>What the shift has on board, whatever the test load.</summary>
+    public double CollectedKg => shift.PayloadKg;
+
+    /// <summary>What the last unloading left at the plant, until the truck goes away from the bay. Null before one.</summary>
+    public double? LastDeliveryKg { get; private set; }
+
+    /// <summary>Everything the shift has left at the plant.</summary>
+    public double DeliveredKg => shift.DeliveredKg;
+
     /// <summary>To feel how the truck drives with another weight. While set, it takes the place of the shift's load, and the shift knows nothing of it.</summary>
     public float? TestLoadKg { get; set; }
 
@@ -60,6 +80,7 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins)
     /// <summary>
     /// Goes on with a truck that is already in the scene. The shift continues with what it had on board. A bin in the air goes back to
     /// its place, still full if it had not been emptied; if it had, the new truck has its waste to compact.
+    /// An unloading cut short counts from the moment the waste begins to fall: before it, the load is still on board.
     /// </summary>
     public void Use(Truck truck)
     {
@@ -88,9 +109,33 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins)
         switch (Phase)
         {
             case CollectionPhase.Idle:
+                if (compactorPressed && IsNearBay && BayProblems.Count == 0 && shift.PayloadKg > 0 && !shift.IsEnded)
+                {
+                    Enter(CollectionPhase.OpeningTailgate);
+                    break;
+                }
+
                 if (!armPressed || NearbyBin is null || PlacementProblems.Count > 0 || NearbyRefusal is not null) break;
                 _lifted = NearbyBin;
                 Enter(CollectionPhase.Raising);
+                break;
+
+            case CollectionPhase.OpeningTailgate:
+                _truck.Tailgate.Open(Progress(spec.TailgateTime));
+                if (_phaseTime < spec.TailgateTime) break;
+                var load = shift.PayloadKg;
+                if (shift.Unload()) LastDeliveryKg = load;
+                Enter(CollectionPhase.Unloading);
+                break;
+
+            case CollectionPhase.Unloading:
+                _truck.Tailgate.Drop(Progress(spec.UnloadingTime));
+                if (_phaseTime >= spec.UnloadingTime) Enter(CollectionPhase.ClosingTailgate);
+                break;
+
+            case CollectionPhase.ClosingTailgate:
+                _truck.Tailgate.Open(1 - Progress(spec.TailgateTime));
+                if (_phaseTime >= spec.TailgateTime) Enter(CollectionPhase.Idle);
                 break;
 
             case CollectionPhase.Raising:
@@ -133,7 +178,7 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins)
     {
         Phase = phase;
         _phaseTime = 0;
-        _truck.Arm.IsMoving = phase is CollectionPhase.Raising or CollectionPhase.Emptying or CollectionPhase.Lowering;
+        _truck.IsHeld = phase is not (CollectionPhase.Idle or CollectionPhase.AwaitingCompaction or CollectionPhase.Compacting);
     }
 
     private float Progress(float duration) => Mathf.Clamp(_phaseTime / duration, 0, 1);
@@ -148,5 +193,10 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins)
             .MinBy(bin => bin.Place.Origin.DistanceTo(arm));
         Placement = NearbyBin is null ? default : Placement.Of(_truck, NearbyBin);
         PlacementProblems = NearbyBin is null ? [] : Placement.ProblemsFor(_truck.Spec);
+
+        IsNearBay = _truck.GlobalPosition.DistanceTo(unloadingBay.Origin) < NearbyDistance;
+        BayPlacement = BayPlacement.Of(_truck, unloadingBay);
+        BayProblems = BayPlacement.ProblemsFor(_truck.Spec);
+        if (!IsNearBay) LastDeliveryKg = null;
     }
 }

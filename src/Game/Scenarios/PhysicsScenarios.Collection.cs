@@ -38,7 +38,7 @@ public partial class PhysicsScenarios
     private const float PulledOver = 2;
 
     private sealed record CollectionMoment(
-        float Time, CollectionPhase Phase, float PayloadKg, float Mass, Transform3D[] Bins, float BladeTravel,
+        float Time, CollectionPhase Phase, float PayloadKg, float Mass, Transform3D[] Bins, float BladeTravel, float TailgateOpening,
         IReadOnlyList<PlacementProblem> Problems, string Notice);
 
     /// <summary>A truck collecting its own bins, with every moment on record.</summary>
@@ -55,7 +55,7 @@ public partial class PhysicsScenarios
         {
             collector.Step(delta);
             Moments.Add(new(time, collector.Phase, truck.PayloadKg, truck.Mass, [.. bins.Select(b => b.GlobalTransform)],
-                truck.Compactor.BladeTravel, collector.PlacementProblems, CollectionNotice.Describe(collector)));
+                truck.Compactor.BladeTravel, truck.Tailgate.Opening, collector.PlacementProblems, CollectionNotice.Describe(collector)));
         }
     }
 
@@ -182,7 +182,7 @@ public partial class PhysicsScenarios
         }, endsAt: endsAt);
         var truck = Drive(name).Truck;
         var shift = new Shift(new Route(bins.Select(b => b.Stop)), truck.Spec.PayloadCapacityKg);
-        run = new(new Collector(shift, bins), shift, bins);
+        run = new(new Collector(shift, bins, UnloadingBay), shift, bins);
         run.Collector.Use(truck);
         return _collections[name] = run;
     }
@@ -212,7 +212,7 @@ public partial class PhysicsScenarios
         }, endsAt: RespawnEndsAt + 2);
         var first = Drive($"{name}: o antigo").Truck;
         var shift = new Shift(new Route(bins.Select(b => b.Stop)), first.Spec.PayloadCapacityKg);
-        run = new(new Collector(shift, bins), shift, bins);
+        run = new(new Collector(shift, bins, UnloadingBay), shift, bins);
         run.Collector.Use(first);
         _collections[name] = run;
     }

@@ -37,6 +37,7 @@ public partial class ModelBuilder : Node
     public override void _Ready()
     {
         Save("Truck/Models/Truck.res", TruckBody());
+        Save("Truck/Models/Tailgate.res", Tailgate());
         Save("Truck/Models/Glass.res", TruckGlass());
         Save("Truck/Models/Wheel.res", Wheel());
         Save("Truck/Models/ArmMast.res", ArmMast());
@@ -205,7 +206,18 @@ public partial class ModelBuilder : Node
             for (var i = 1; i < 5; i++) m.Box(DarkGreen, new(side * 1.01f, 1.55f, -0.98f + i * 0.635f), new(0.08f, 1.62f, 0.09f), 0.02f);
             m.Box(DarkGreen, new(side * 0.93f, 2.42f, 0.68f), new(0.1f, 0.1f, 2.08f), 0.03f);
             foreach (var z in new[] { -1.0f, 0.3f, 1.4f }) m.Box(Amber, new(side * 1.045f, 0.72f, z), new(0.02f, 0.05f, 0.1f), 0.005f);
+        }
 
+        // The way out, seen with the tailgate open.
+        m.Box(Rubber, new(0, 1.55f, 1.725f), new(1.78f, 1.6f, 0.02f), 0.005f);
+    }
+
+    /// <summary>The whole rear, in the truck's own space. It swings up to unload.</summary>
+    private static LowPolyMesh Tailgate()
+    {
+        var m = new LowPolyMesh();
+        foreach (var side in new[] { -1, 1 })
+        {
             // Hopper cheeks: the sides of the mouth where the waste goes in.
             m.Extrude(DarkGreen, [new(1.74f, 0.6f), new(2.3f, 0.52f), new(2.62f, 0.72f), new(2.62f, 1.2f), new(2.46f, 1.36f), new(2.4f, 2.1f), new(2.12f, 2.52f), new(1.74f, 2.52f)], 0.1f, 0.025f, side * 0.97f);
             m.Bar(Steel, new(side * 1.05f, 2.36f, 1.5f), new(side * 1.05f, 1.75f, 2.36f), 0.035f, 8);
@@ -226,6 +238,7 @@ public partial class ModelBuilder : Node
         m.Extrude(DarkSteel, [new(1.8f, 0.62f), new(2.28f, 0.56f), new(2.58f, 0.75f), new(2.58f, 1.12f), new(2.5f, 1.12f), new(2.48f, 0.82f), new(2.25f, 0.68f), new(1.8f, 0.74f)], 1.86f, 0.01f);
         for (var i = 0; i < 8; i++) m.Box(i % 2 == 0 ? Yellow : Black, new(-0.8138f + i * 0.2325f, 1.1f, 2.6f), new(0.2325f, 0.08f, 0.02f), 0.003f);
         m.Cylinder(Amber, new(0, 2.53f, 1.95f), 0.07f, 0.1f, 10, 0.02f);
+        return m;
     }
 
     /// <summary>Open bay behind the cab where the arm empties the bins. Its right side is low, to let them tip in.</summary>
@@ -452,8 +465,11 @@ public partial class ModelBuilder : Node
             foreach (var y in new[] { 16f, 17.6f }) m.Cylinder(Red, new(x, y, 2.5f), 1.04f, 0.8f, 14);
         }
 
-        foreach (var x in new[] { -2.5f, 2.5f }) m.Box(Yellow, new(x, 0.01f, -12.5f), new(0.2f, 0.02f, 9), 0.005f);
-        foreach (var z in new[] { -17f, -8f }) m.Box(Yellow, new(0, 0.01f, z), new(5.2f, 0.02f, 0.2f), 0.005f);
+        foreach (var x in new[] { -2.5f, 2.5f }) m.Box(Yellow, new(x, 0.01f, -12.1f), new(0.2f, 0.02f, 9.8f), 0.005f);
+        foreach (var z in new[] { -17f, -7.2f }) m.Box(Yellow, new(0, 0.01f, z), new(5.2f, 0.02f, 0.2f), 0.005f);
+        // Grate over the pit the trucks unload into.
+        m.Box(Black, new(0, 0.01f, -8.9f), new(4.6f, 0.02f, 3), 0.005f);
+        for (var i = 0; i < 16; i++) m.Box(Steel, new(-2.175f + i * 0.29f, 0.02f, -8.9f), new(0.07f, 0.03f, 3), 0.005f);
         return m;
     }
 
