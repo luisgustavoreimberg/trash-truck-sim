@@ -24,4 +24,7 @@ Medido na T07, mudando um valor por vez:
 
 - **Centro de gravidade:** 5 cm mais alto já faz o caminhão, vazio ou cheio, tombar no desvio brusco. Se o ajuste pedir isso, decidir se tombar passa a ser aceitável.
 - **Motor 15% mais fraco:** cheio, ele não sobe a rampa de teste (25%) nem a ladeira longa com 60% de acelerador.
+- **Massa 10% menor:** cheio, ele tomba no desvio brusco.
+- **Diferencial 15% mais longo:** cheio, ele não sobe a rampa nem a ladeira longa com 60% de acelerador.
+- **Diferencial 15% mais curto:** vazio, o câmbio automático reduz marcha duas vezes na ladeira longa com 60% de acelerador.
 - Variações de 15% em molas, amortecedores, freios, aderência lateral e volante, e motor 15% mais forte, passam em todos os cenários.

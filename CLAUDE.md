@@ -12,7 +12,7 @@ O Godot 4.8 .NET fica em `D:\Tools\Godot\Godot_v4.8-stable_mono_win64\`. No term
 
 - Compilar tudo: `dotnet build`
 - Testar o núcleo: `dotnet test`
-- Testar a física: `.\test-physics.cmd` (compila, roda os cenários sem janela, mostra os valores medidos e sai com 1 se algo falhar)
+- Testar a física: `.\test-physics.cmd` (compila, roda os cenários sem janela, mostra os valores medidos e sai com 1 se algo falhar; a variável `GODOT` troca o executável)
 - Jogar: `dotnet build` e depois `<godot> --path src/Game`
 - Abrir o editor: `<godot> --editor --path src/Game`
 - Rodar sem janela por alguns quadros: `<godot> --headless --path src/Game --quit-after 10`

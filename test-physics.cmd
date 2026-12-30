@@ -12,15 +12,30 @@ if not exist "%GODOT%" (
     exit /b 1
 )
 
+rem An old log must never be taken for the result of this run.
+del /f /q "%LOG%" >nul 2>&1
+if exist "%LOG%" (
+    echo Nao foi possivel apagar o log anterior: "%LOG%"
+    exit /b 1
+)
+
 rem A fresh clone has no imported resources yet.
 if not exist "%GAME%\.godot\imported" "%GODOT%" --headless --path "%GAME%" --import >nul 2>&1
 
 rem Scenarios that fail to load never quit by themselves, and --quit-after then exits with 0. Only the verdict counts.
 "%GODOT%" --headless --path "%GAME%" --fixed-fps 60 --quit-after 12000 res://Scenarios/PhysicsScenarios.tscn > "%LOG%" 2>&1
+rem The log is UTF-8, so the accents need that code page while it is shown.
+for /f "tokens=2 delims=:" %%c in ('chcp') do set "CODEPAGE=%%c"
+chcp 65001 >nul
 type "%LOG%"
-findstr /b /c:"APROVADO" "%LOG%" >nul && exit /b 0
-echo.
-echo FALHAS:
-findstr /b /c:"[FALHOU]" "%LOG%"
+findstr /b /c:"APROVADO" "%LOG%" >nul
+set "FAILED=%ERRORLEVEL%"
+if not "%FAILED%"=="0" (
+    echo.
+    echo FALHAS:
+    findstr /b /c:"[FALHOU]" "%LOG%"
+)
+chcp %CODEPAGE% >nul
+if "%FAILED%"=="0" exit /b 0
 echo A fisica nao foi aprovada. Log completo: "%LOG%"
 exit /b 1
