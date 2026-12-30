@@ -173,6 +173,7 @@ public partial class PhysicsScenarios : Node3D
             CheckControls();
             CheckChaseCamera();
             CheckRollover();
+            CheckApprovedHandling();
             CheckNothingExplodes();
         }
         catch (Exception e)
@@ -576,6 +577,32 @@ public partial class PhysicsScenarios : Node3D
             Check($"{name}: não salta", weave.Samples.Max(s => s.Position.Y) - weave.First.Position.Y, m => m < 3.2f, "m para cima");
             Check($"{name}: para depois de tombar", weave.Last.Speed, s => s < 0.5f, "m/s");
         }
+    }
+
+    /// <summary>
+    /// The handling the player approved, as numbers. A failure here means the truck drives differently, not that it is
+    /// broken: change a value only when the new handling was tried and approved.
+    /// </summary>
+    private void CheckApprovedHandling()
+    {
+        void Approved(string name, float measured, float approved, string unit) =>
+            Check($"Direção aprovada, {name}", measured, m => Math.Abs(m / approved - 1) < 0.1f, $"{unit}, aprovado {approved}");
+
+        float Stop(string drive) => Drive(drive).UntilStop(ManeuverAt).Drift;
+        Approved("frenagem vazio", Stop("Asfalto"), 7.7f, "m");
+        Approved("frenagem cheio", Stop("Asfalto cheio"), 10.7f, "m");
+        Approved("frenagem na terra", Stop("Terra"), 11.6f, "m");
+
+        Sample Turning(string drive) => Drive(drive).Between(ManeuverAt - 1, ManeuverAt).Last;
+        Approved("inclinação na curva vazio", Turning("Curva vazio").RollDegrees, 3.64f, "graus");
+        Approved("inclinação na curva cheio", Turning("Curva cheio").RollDegrees, 5.13f, "graus");
+        Approved("curva com o mesmo volante", Drive("Curva vazio").Between(ManeuverAt - 1, ManeuverAt).PathCurvature, 0.0364f, "rad/m");
+
+        Approved("subida vazio", Drive("Subida automática").Between(SettledAt, EndsAt).Last.ForwardSpeed, 8.5f, "m/s");
+        Approved("subida cheio", Drive("Subida automática cheio").Between(SettledAt, EndsAt).Last.ForwardSpeed, 4.73f, "m/s");
+
+        Approved("freio na descida em 4ª", Drive("Descida longa em 4ª").Between(0, LongDescentEndsAt).HottestBrakeC, 260, "°C");
+        Approved("freio no anda e para", Drive("Anda e para cheio").Between(0, StopAndGoEndsAt).HottestBrakeC, 132, "°C");
     }
 
     private void CheckNothingExplodes()

@@ -2,7 +2,7 @@
 
 Todas as versões do jogo, do protótipo ao lançamento. Este arquivo mostra versões, pontos e progresso. Os detalhes de cada tarefa ficam na spec e nos tickets da versão. Os termos seguem o [glossário](../../GLOSSARY.md).
 
-**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 a T08 e T20 concluídas. T09 em andamento: física aprovada; falta o usuário avaliar tombamento, câmera e visual e decidir sobre o Godot (T13 pode andar em paralelo).
+**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 a T09 e T20 concluídas. Física e Godot aprovados pelo usuário em 29/12/2026. Próximo passo: T10 (T13 pode andar em paralelo).
 
 | Versão | Entrega | Situação |
 |---|---|---|
@@ -99,9 +99,9 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
 - [x] [**T20 · Som do motor**](../../.scratch/v0.1/issues/20-som-do-motor.md) · 3 pontos · depende de: T04
   - [x] (2) Som que acompanha rotação e esforço, sem estalos
   - [x] (1) Ajuste de tom e volume por marcha e aceleração
-- [ ] [**T09 · Ajuste e decisão**](../../.scratch/v0.1/issues/09-ajuste-e-decisao.md) · 3 pontos · depende de: T07, T08, T20
-  - [ ] (2) Ajustar os parâmetros a partir dos testes do usuário
-  - [ ] (1) **Decisão do usuário:** seguir com a física e a engine, ou reavaliar o [ADR 0001](../adr/0001-godot-com-fisica-de-veiculo-propria.md)
+- [x] [**T09 · Ajuste e decisão**](../../.scratch/v0.1/issues/09-ajuste-e-decisao.md) · 3 pontos · depende de: T07, T08, T20
+  - [x] (2) Ajustar os parâmetros a partir dos testes do usuário
+  - [x] (1) **Decisão do usuário:** seguir com a física e a engine, ou reavaliar o [ADR 0001](../adr/0001-godot-com-fisica-de-veiculo-propria.md)
 
 ### Etapa B: Vilarejo (9 pontos)
 

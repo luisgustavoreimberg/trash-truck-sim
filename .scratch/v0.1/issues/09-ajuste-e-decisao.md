@@ -4,7 +4,7 @@
 
 **Blocked by:** [07: Cenários automáticos de física](07-cenarios-de-fisica.md), [08: Controles e câmera](08-controles-e-camera.md), [20: Som do motor](20-som-do-motor.md)
 
-**Status:** ready-for-human
+**Status:** resolved
 
 **Tarefa no roadmap:** T09 · 3 pontos · Sessão principal, com o usuário
 
@@ -12,11 +12,11 @@
 
 ## Critérios de aceite
 
-- [ ] O usuário recebeu um roteiro com frenagem, subida, curva, terra e descida, vazio e cheio
-- [ ] Os ajustes pedidos foram aplicados
-- [ ] **O usuário decidiu:** seguir, ou reavaliar o ADR 0001
-- [ ] Se aprovado, os valores dos cenários foram fixados com margem de tolerância
-- [ ] Se recusado, T10 em diante não começa, exceto T13
+- [x] O usuário recebeu um roteiro com frenagem, subida, curva, terra e descida, vazio e cheio
+- [x] Os ajustes pedidos foram aplicados
+- [x] **O usuário decidiu:** seguir, ou reavaliar o ADR 0001
+- [x] Se aprovado, os valores dos cenários foram fixados com margem de tolerância
+- [x] Se recusado, T10 em diante não começa, exceto T13
 
 ## Notas para o ajuste
 
@@ -52,6 +52,10 @@ Medido na T07, mudando um valor por vez:
 
 #### Falta
 
-- [ ] O usuário dirige de novo e confirma tombamento, câmera e visual
-- [ ] Decisão final sobre o Godot
-- [ ] Fixar os valores aprovados nos cenários
+- [x] O usuário dirige de novo e confirma tombamento, câmera e visual
+- [x] Decisão final sobre o Godot
+- [x] Fixar os valores aprovados nos cenários
+
+### Decisão do usuário (29/12/2026)
+
+Aprovou o tombamento, a câmera e o visual: o projeto **segue com o Godot e com a física própria**. Os valores aprovados estão fixados nos cenários, com 10% de tolerância. Mudá-los exige dirigir e aprovar de novo.
