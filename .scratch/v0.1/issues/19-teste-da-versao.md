@@ -25,3 +25,11 @@
 - Freio totalmente superaquecido, cheio, na rampa de 25%: segura por pouca margem, sem teste.
 - `dotnet build -c Release` compila o jogo como Debug. Rever antes de exportar.
 - Ao fechar o jogo, aparece um aviso de 2 objetos não liberados, vindo do áudio.
+
+## Limitações conhecidas da T14
+
+- Lixeira e braço não têm colisão: o caminhão atravessa a lixeira.
+- De trás, na câmera padrão, quase não se vê a lâmina do compactador.
+- As tolerâncias de alinhamento e os tempos do ciclo ainda não foram avaliados pelo usuário dirigindo.
+- Só a chegada à primeira parada é testada dirigindo. Nas outras, o cenário começa com o caminhão já encostado.
+- Com o volante todo virado e a lixeira no limite da frente, um pneu pode atravessar a haste do braço na imagem. Não foi conferido.

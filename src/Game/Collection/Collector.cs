@@ -41,7 +41,7 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins)
     /// <summary>Where the nearby bin is. Means nothing without one.</summary>
     public Placement Placement { get; private set; }
 
-    /// <summary>What to correct to reach the nearby bin. Empty with the truck in a valid position.</summary>
+    /// <summary>What to correct to reach the nearby bin. Empty with the truck in a valid position, and also with no bin nearby.</summary>
     public IReadOnlyList<PlacementProblem> PlacementProblems { get; private set; } = [];
 
     /// <summary>Why the shift does not take the nearby bin, however well placed the truck is.</summary>
@@ -50,6 +50,12 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins)
     /// <summary>The next stop of the route when its bin does not fit, even if it is still far away.</summary>
     public CollectionStop? NextStopThatDoesNotFit =>
         shift.NextStop is { } next && shift.RefusalFor(next) == CollectionRefusal.DoesNotFit ? next : null;
+
+    /// <summary>To feel how the truck drives with another weight. While set, it takes the place of the shift's load, and the shift knows nothing of it.</summary>
+    public float? TestLoadKg { get; set; }
+
+    /// <summary>What the truck is to carry now.</summary>
+    public float PayloadKg => TestLoadKg ?? (float)shift.PayloadKg;
 
     /// <summary>
     /// Goes on with a truck that is already in the scene. The shift continues with what it had on board. A bin in the air goes back to
@@ -60,7 +66,7 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins)
         _lifted?.PutBack();
         _lifted = null;
         _truck = truck;
-        _truck.PayloadKg = (float)shift.PayloadKg;
+        _truck.PayloadKg = PayloadKg;
         // A button still held from before is not a new press.
         _armWasPressed = _compactorWasPressed = true;
         if (_hasLooseWaste) _truck.Compactor.Fill(1);
@@ -120,7 +126,7 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins)
                 break;
         }
 
-        _truck.PayloadKg = (float)shift.PayloadKg;
+        _truck.PayloadKg = PayloadKg;
     }
 
     private void Enter(CollectionPhase phase)

@@ -12,26 +12,33 @@ public partial class PhysicsScenarios
     private const float ArmAt = SettledAt + 1;
     private const float RefusalEndsAt = ArmAt + 3;
     private const float PressTime = 0.1f;
-    /// <summary>By then the arm is folded again, after 12 s of work.</summary>
-    private const float ArmDoneAt = ArmAt + 12.5f;
-    private const float CompactorAt = ArmDoneAt + 2;
-    private const float CompactedAt = CompactorAt + 4.5f;
-    private const float CollectionEndsAt = CompactedAt + 2;
-    private const float RespawnRaisingAt = ArmAt + 4;
-    private const float RespawnLoweringAt = ArmAt + 9;
-    private const float RespawnEndsAt = ArmAt + 12;
+    private static readonly TruckSpec CollectingTruck = GD.Load<TruckSpec>("res://Truck/SmallTruck.tres");
+    private static readonly float ArmWorkTime = 2 * CollectingTruck.ArmLiftTime + CollectingTruck.BinEmptyingTime;
+    /// <summary>By then the arm is folded again.</summary>
+    private static readonly float ArmDoneAt = ArmAt + ArmWorkTime + 0.5f;
+    private static readonly float CompactorAt = ArmDoneAt + 2;
+    private static readonly float CompactedAt = CompactorAt + CollectingTruck.CompactionTime + 0.5f;
+    private static readonly float CollectionEndsAt = CompactedAt + 2;
+    private static readonly float RespawnRaisingAt = ArmAt + CollectingTruck.ArmLiftTime * 0.8f;
+    private static readonly float RespawnLoweringAt = ArmAt + ArmWorkTime - CollectingTruck.ArmLiftTime * 0.6f;
+    private static readonly float RespawnEndsAt = ArmAt + ArmWorkTime;
+    /// <summary>From the middle of the truck to its arm, in m.</summary>
+    private const float ArmAhead = 0.86f;
     /// <summary>After every other scenario fed with input events.</summary>
     private const float CollectionKeysFrom = 66;
     private const float CollectionKeysTo = 68;
 
     private const string OnTheMove = "Braço com o caminhão andando";
+    private const string DrivenUp = "Do início até a primeira parada, dirigindo";
+    private const string TurnedToBin = "Virado para uma lixeira à direita, ainda longe";
+    private const string TestLoad = "Carga de teste durante a coleta";
     private const string OnSlope = "Rampa sem freio com o braço em movimento";
     private const float FirstWasteKg = 400;
     /// <summary>How close to the right edge of the road a player pulls over, from the middle of the truck, in m.</summary>
     private const float PulledOver = 2;
 
     private sealed record CollectionMoment(
-        float Time, CollectionPhase Phase, float PayloadKg, float Mass, Transform3D[] Bins, float BladeZ,
+        float Time, CollectionPhase Phase, float PayloadKg, float Mass, Transform3D[] Bins, float BladeTravel,
         IReadOnlyList<PlacementProblem> Problems, string Notice);
 
     /// <summary>A truck collecting its own bins, with every moment on record.</summary>
@@ -48,19 +55,20 @@ public partial class PhysicsScenarios
         {
             collector.Step(delta);
             Moments.Add(new(time, collector.Phase, truck.PayloadKg, truck.Mass, [.. bins.Select(b => b.GlobalTransform)],
-                truck.GetNode<Node3D>("Compactor/Blade").Position.Z, collector.PlacementProblems, CollectionNotice.Describe(collector)));
+                truck.Compactor.BladeTravel, collector.PlacementProblems, CollectionNotice.Describe(collector)));
         }
     }
 
-    private static readonly (string Name, float Side, float Ahead, float Angle, PlacementProblem Problem)[] BadPlacements =
+    private static readonly (string Name, float Side, float Ahead, float Angle, PlacementProblem Problem, string Hint)[] BadPlacements =
     [
-        ("Lixeira 2 m à frente", 2.2f, 2, 0, PlacementProblem.TooFarBehind),
-        ("Lixeira 2 m atrás", 2.2f, -2, 0, PlacementProblem.TooFarAhead),
-        ("Lixeira encostada", 1.3f, 0, 0, PlacementProblem.TooClose),
-        ("Lixeira longe do lado", 3.5f, 0, 0, PlacementProblem.TooFar),
-        ("Lixeira à esquerda", -2.2f, 0, 0, PlacementProblem.OnLeftSide),
-        ("Caminhão torto", 2.2f, 0, 20, PlacementProblem.Crooked),
-        ("Caminhão torto para o outro lado", 2.2f, 0, -20, PlacementProblem.Crooked),
+        ("Lixeira 2 m à frente", 2.2f, 2, 0, PlacementProblem.TooFarBehind, "avance"),
+        ("Lixeira 2 m atrás", 2.2f, -2, 0, PlacementProblem.TooFarAhead, "recue"),
+        ("Lixeira encostada", 1.3f, 0, 0, PlacementProblem.TooClose, "afaste"),
+        ("Lixeira longe do lado", 3.5f, 0, 0, PlacementProblem.TooFar, "chegue mais à direita"),
+        ("Lixeira à esquerda", -2.2f, 0, 0, PlacementProblem.OnLeftSide, "fica à esquerda"),
+        ("Lixeira do outro lado da via, ainda longe", -2.2f, 8, 180, PlacementProblem.OnLeftSide, "fica à esquerda"),
+        ("Caminhão torto", 2.2f, 0, 20, PlacementProblem.Crooked, "endireite"),
+        ("Caminhão torto para o outro lado", 2.2f, 0, -20, PlacementProblem.Crooked, "endireite"),
     ];
 
     private readonly Dictionary<string, CollectionRun> _collections = [];
@@ -72,8 +80,18 @@ public partial class PhysicsScenarios
         LaunchCollector("Coleta completa", [PadBin(FirstWasteKg, 2.2f, 0.3f, angle: 5), PadBin(300, 2.5f, -0.45f)], d => new(Brake: 1,
             Arm: IsPressed(d, ArmAt) || IsPressed(d, ArmDoneAt + 1) || IsPressed(d, CompactedAt + 0.5f), Compactor: IsPressed(d, CompactorAt)), CollectionEndsAt);
 
-        foreach (var (name, side, ahead, angle, _) in BadPlacements)
+        foreach (var (name, side, ahead, angle, _, _) in BadPlacements)
             LaunchCollector(name, [PadBin(FirstWasteKg, side, ahead, angle)], d => new(Brake: 1, Arm: IsPressed(d, ArmAt)), RefusalEndsAt);
+
+        LaunchCollector(TurnedToBin, [PadBin(FirstWasteKg, -0.5f, 10, 15)], _ => new(Brake: 1), RefusalEndsAt);
+        LaunchDriveUp();
+
+        CollectionRun loaded = null!;
+        loaded = LaunchCollector(TestLoad, [PadBin(FirstWasteKg, 2.2f, 0)], d =>
+        {
+            loaded.Collector.TestLoadKg = d.Time < ArmAt ? null : d.Time < ArmDoneAt ? CollectingTruck.PayloadCapacityKg : d.Time < CompactorAt ? 0 : null;
+            return new(Brake: 1, Arm: IsPressed(d, ArmAt));
+        }, CompactedAt);
 
         CollectionRun rolling = null!;
         float? passingAt = null;
@@ -112,6 +130,27 @@ public partial class PhysicsScenarios
         ], until: CollectionKeysTo), endsAt: CollectionKeysTo + 1);
     }
 
+    /// <summary>Pulls over beside the first bin of the route from where the shift starts, then collects it, with nothing but the player's commands.</summary>
+    private void LaunchDriveUp()
+    {
+        var bin = (Bin)VillageBins[0].Duplicate();
+        bin.Transform = VillageBins[0].GlobalTransform;
+        AddChild(bin);
+        var right = bin.Place.Basis.Z.Normalized();
+        var heading = Vector3.Up.Cross(right);
+        CollectionRun run = null!;
+        float? brakingAt = null;
+        run = LaunchCollector(DrivenUp, [bin], d =>
+        {
+            if (d.Time < SettledAt) return new(Brake: 1);
+            var toGo = (bin.Place.Origin - d.Truck.GlobalPosition).Dot(heading) - ArmAhead;
+            if (toGo < 0.6f) brakingAt ??= d.Time;
+            if (brakingAt is { } at) return new(Brake: 1, Arm: IsPressed(d, at + 2), Compactor: run.Collector.Phase == CollectionPhase.AwaitingCompaction);
+            var target = bin.Place.Origin - right * 2.2f + heading * (6 - toGo - ArmAhead);
+            return new(d.ThrottleFor(3), d.BrakeFor(3), CurveLine.SteeringToward(d.Truck, Recording.Flat(target)));
+        }, SettledAt + 16 + ArmWorkTime + CollectingTruck.CompactionTime, VillageSpot("Start"));
+    }
+
     private static string DrivingOffName(bool reverse) => reverse ? "Ré a fundo com o braço em movimento" : "Acelerador a fundo com o braço em movimento";
 
     private static string StopName(Bin bin) => $"Parada {bin.Name}";
@@ -124,7 +163,7 @@ public partial class PhysicsScenarios
 
     private Bin BinBeside(Transform3D truckPlace, float wasteKg, float side, float ahead, float angle = 0)
     {
-        var arm = truckPlace.TranslatedLocal(Vector3.Forward * 0.86f);
+        var arm = truckPlace.TranslatedLocal(Vector3.Forward * ArmAhead);
         var bin = GD.Load<PackedScene>("res://Collection/Bin.tscn").Instantiate<Bin>();
         bin.WasteKg = wasteKg;
         bin.Transform = arm * new Transform3D(new Basis(Vector3.Up, Mathf.Pi / 2 + Mathf.DegToRad(angle)), new(side, 0, -ahead));
@@ -168,7 +207,8 @@ public partial class PhysicsScenarios
             }
 
             if (replaced) run.Step(d.Time, d.Truck, 1f / Engine.PhysicsTicksPerSecond);
-            return new(Brake: 1);
+            // Held since before the change: the new truck must not take them as pressed again.
+            return new(Brake: 1, Arm: true, Compactor: true);
         }, endsAt: RespawnEndsAt + 2);
         var first = Drive($"{name}: o antigo").Truck;
         var shift = new Shift(new Route(bins.Select(b => b.Stop)), first.Spec.PayloadCapacityKg);
@@ -190,12 +230,14 @@ public partial class PhysicsScenarios
         var heading = VillageLapPath.SampleBaked(progress + 0.5f) - VillageLapPath.SampleBaked(progress - 0.5f);
         heading = new Vector3(heading.X, 0, heading.Z).Normalized();
         var right = heading.Cross(Vector3.Up);
-        return Village.GlobalTransform * new Transform3D(Basis.LookingAt(heading), center + right * (road.Width / 2 - PulledOver) - heading * 0.86f);
+        return Village.GlobalTransform * new Transform3D(Basis.LookingAt(heading), center + right * (road.Width / 2 - PulledOver) - heading * ArmAhead);
     }
 
     private void CheckCollection()
     {
         CheckFullCollection();
+        CheckDriveUp();
+        CheckTestLoad();
         CheckRefusedPlacements();
         CheckArmHoldsTruck();
         CheckBinThatDoesNotFit();
@@ -215,9 +257,11 @@ public partial class PhysicsScenarios
 
         var emptied = run.Moments.First(m => m.PayloadKg > 0);
         var tipped = emptied.Bins[0];
+        Check($"{Name}: o aviso diz que a posição é válida", run.At(ArmAt).Notice.Contains("Posição válida") ? 1 : 0, ok => ok == 1, "sim");
+        Check($"{Name}: o peso muda ao esvaziar ({emptied.Phase})", emptied.Phase == CollectionPhase.Emptying ? 1 : 0, ok => ok == 1, "sim");
         Check($"{Name}: inclinação da lixeira quando o peso muda", Mathf.RadToDeg(tipped.Basis.Y.AngleTo(Vector3.Up)), a => a > 120, "graus");
         var mouth = truck.ToLocal(tipped * new Vector3(0, 1, 0));
-        Check($"{Name}: boca da lixeira dentro da abertura quando o peso muda", Math.Max(Math.Abs(mouth.X), Math.Abs(mouth.Z + 0.86f) + 0.45f), m => m < 0.95f, "m do centro");
+        Check($"{Name}: boca da lixeira dentro da abertura quando o peso muda", Math.Max(Math.Abs(mouth.X), Math.Abs(mouth.Z + ArmAhead) + 0.45f), m => m < 0.95f, "m do centro");
         Check($"{Name}: a lixeira sobe antes de o peso mudar", run.Moments.Where(m => m.PayloadKg == 0).Max(m => m.Bins[0].Origin.Y - place.Origin.Y), m => m > 1, "m");
         Check($"{Name}: peso muda uma vez", run.Moments.Zip(run.Moments.Skip(1)).Count(p => p.First.PayloadKg != p.Second.PayloadKg), c => c == 1, "vezes");
 
@@ -231,20 +275,43 @@ public partial class PhysicsScenarios
         var waiting = run.Moments.Where(m => m.Time > ArmDoneAt && m.Time < CompactorAt).ToArray();
         Check($"{Name}: o braço espera o compactador", waiting.Count(m => m.Phase != CollectionPhase.AwaitingCompaction), c => c == 0, "quadros fora da espera");
         Check($"{Name}: o aviso pede o compactador", waiting.Count(m => !m.Notice.Contains("compactador")), c => c == 0, "quadros sem aviso");
-        var stroke = run.Moments.Where(m => m.Time > CompactorAt && m.Time < CompactedAt).Select(m => m.BladeZ).ToArray();
+        var stroke = run.Moments.Where(m => m.Time > CompactorAt && m.Time < CompactedAt).Select(m => m.BladeTravel).ToArray();
         Check($"{Name}: curso do compactador", stroke.Max() - stroke.Min(), m => m > 0.7f, "m");
-        Check($"{Name}: o compactador volta ao lugar", stroke[^1] - done.BladeZ, m => Math.Abs(m) < 0.001f, "m");
+        Check($"{Name}: o compactador volta ao lugar", stroke[^1] - done.BladeTravel, m => Math.Abs(m) < 0.001f, "m");
         Check($"{Name}: a segunda lixeira não se move antes de compactar", run.Moments.Where(m => m.Time < CompactedAt).Max(m => m.Bins[1].Origin.DistanceTo(run.Bins[1].Place.Origin)), m => m < 0.001f, "m");
         Check($"{Name}: depois de compactar o braço volta a funcionar", run.Moments[^1].Phase == CollectionPhase.Raising ? 1 : 0, ok => ok == 1, "sim");
     }
 
+    private void CheckDriveUp()
+    {
+        var run = _collections[DrivenUp];
+        var drive = Drive(DrivenUp);
+        Check($"{DrivenUp}: distância percorrida", Recording.Flat(drive.Samples[^1].Position - drive.Samples[0].Position).Length(), m => m > 15, "m");
+        Check($"{DrivenUp}: rodas fora da via", drive.Between(SettledAt, drive.Samples[^1].Time).Samples.Count(s => s.HasLeftRoad), c => c == 0, "quadros");
+        Check($"{DrivenUp}: carga coletada", (float)run.Shift.PayloadKg, kg => kg == run.Bins[0].WasteKg, "kg");
+        Check($"{DrivenUp}: ciclo concluído ({run.Moments[^1].Phase})", run.Moments[^1].Phase == CollectionPhase.Idle ? 1 : 0, ok => ok == 1, "sim");
+    }
+
+    private void CheckTestLoad()
+    {
+        var run = _collections[TestLoad];
+        Check($"{TestLoad}: cheio", run.At(ArmDoneAt - 0.5f).PayloadKg, kg => kg == CollectingTruck.PayloadCapacityKg, "kg");
+        Check($"{TestLoad}: vazio, mesmo depois de coletar", run.At(CompactorAt - 0.5f).PayloadKg, kg => kg == 0, "kg");
+        Check($"{TestLoad}: de volta à carga do turno", run.Moments[^1].PayloadKg, kg => kg == FirstWasteKg, "kg");
+        Check($"{TestLoad}: carga no núcleo", (float)run.Shift.PayloadKg, kg => kg == FirstWasteKg, "kg");
+    }
+
     private void CheckRefusedPlacements()
     {
-        foreach (var (name, _, _, _, problem) in BadPlacements)
+        var turned = _collections[TurnedToBin].At(ArmAt);
+        Check($"{TurnedToBin}: o aviso manda avançar, sem dizer que está à esquerda", turned.Notice.Contains("avance") && !turned.Notice.Contains("fica à esquerda") ? 1 : 0, ok => ok == 1, "sim");
+
+        foreach (var (name, _, _, _, problem, hint) in BadPlacements)
         {
             var run = _collections[name];
             var problems = run.At(ArmAt).Problems;
             Check($"{name}: é o único motivo da recusa", problems.Count == 1 && problems[0] == problem ? 1 : 0, ok => ok == 1, "sim");
+            Check($"{name}: o aviso diz o que corrigir", run.At(ArmAt).Notice.Contains(hint) ? 1 : 0, ok => ok == 1, "sim");
             CheckArmStaysOff(name, run, run.Moments);
             Check($"{name}: massa", Drive(name).Truck.Mass - Drive(name).Truck.Spec.MassKg, kg => kg == 0, "kg a mais");
         }
@@ -271,7 +338,7 @@ public partial class PhysicsScenarios
             var drive = Drive(name);
             var working = _collections[name].Moments.Where(m => m.Phase is CollectionPhase.Raising or CollectionPhase.Emptying or CollectionPhase.Lowering).ToArray();
             var held = drive.Between(working[0].Time + 0.2f, working[^1].Time).Samples;
-            Check($"{name}: o braço trabalhou", held.Count / (float)Engine.PhysicsTicksPerSecond, s => s > 11, "s");
+            Check($"{name}: o braço trabalhou", held.Count / (float)Engine.PhysicsTicksPerSecond, s => s > ArmWorkTime - 1, "s");
             Check($"{name}: freio pedido", held.Max(s => s.Commands.Brake), b => b == 0, "do pedal");
             if (name != OnSlope) Check($"{name}: acelerador pedido", held.Min(s => s.Commands.Throttle), t => t == 1, "do pedal");
             Check($"{name}: não sai do lugar", held.Max(s => Recording.Flat(s.Position - held[0].Position).Length()), m => m < 0.05f, "m");
@@ -289,6 +356,7 @@ public partial class PhysicsScenarios
         Check($"{Name}: aviso da próxima, mesmo longe", run.Moments.Count(m => m.PayloadKg > 0 && !m.Notice.Contains(Warning)), c => c == 0, "quadros sem aviso");
 
         var after = run.Moments.Where(m => m.Time > CompactedAt).ToArray();
+        Check($"{Name}: aviso ao lado da outra", after.Count(m => !m.Notice.Contains("Esta lixeira não cabe")), c => c == 0, "quadros sem aviso");
         Check($"{Name}: posição válida para a outra", after.Max(m => m.Problems.Count), c => c == 0, "problemas");
         Check($"{Name}: o braço não funciona", after.Count(m => m.Phase != CollectionPhase.Idle), c => c == 0, "quadros em ação");
         Check($"{Name}: a outra lixeira não se move", IsStill(run, 2) ? 1 : 0, ok => ok == 1, "sim");

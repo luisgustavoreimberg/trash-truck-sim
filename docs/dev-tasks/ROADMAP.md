@@ -2,7 +2,7 @@
 
 Todas as versões do jogo, do protótipo ao lançamento. Este arquivo mostra versões, pontos e progresso. Os detalhes de cada tarefa ficam na spec e nos tickets da versão. Os termos seguem o [glossário](../../GLOSSARY.md).
 
-**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 a T13 e T20 concluídas. Física e Godot aprovados pelo usuário em 29/12/2026. Próximo passo: T14.
+**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 a T14 e T20 concluídas. Física e Godot aprovados pelo usuário em 29/12/2026. Próximo passo: T15.
 
 | Versão | Entrega | Situação |
 |---|---|---|
@@ -125,10 +125,10 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
 - [x] [**T13 · Regras do turno (núcleo)**](../../.scratch/v0.1/issues/13-regras-do-turno.md) · 5 pontos · depende de: T01
   - [x] (3) Paradas, capacidade do compactador e várias descargas no mesmo turno
   - [x] (2) Encerramento completo ou com paradas pendentes
-- [ ] [**T14 · Mecanismo de coleta**](../../.scratch/v0.1/issues/14-mecanismo-de-coleta.md) · 8 pontos · depende de: T10, T13
-  - [ ] (3) Alinhar o caminhão à lixeira, com indicação de posição válida
-  - [ ] (3) Acionar o braço, esvaziar a lixeira e devolvê-la
-  - [ ] (2) Compactar e atualizar o peso do caminhão
+- [x] [**T14 · Mecanismo de coleta**](../../.scratch/v0.1/issues/14-mecanismo-de-coleta.md) · 8 pontos · depende de: T10, T13
+  - [x] (3) Alinhar o caminhão à lixeira, com indicação de posição válida
+  - [x] (3) Acionar o braço, esvaziar a lixeira e devolvê-la
+  - [x] (2) Compactar e atualizar o peso do caminhão
 - [ ] [**T15 · Descarga na usina**](../../.scratch/v0.1/issues/15-descarga-na-usina.md) · 3 pontos · depende de: T14
   - [ ] (2) Posicionar o caminhão e descarregar
   - [ ] (1) Registrar o peso entregue e retomar o turno

@@ -70,6 +70,10 @@ _Avoid_: Lixo a bordo, volume
 Compartimento de carga do caminhão de lixo, onde os resíduos são prensados.
 _Avoid_: Caçamba, baú
 
+**Braço** (`SideArm`):
+Mecanismo do lado direito do caminhão de lixo que ergue a lixeira e a esvazia no compactador.
+_Avoid_: Garra, elevador
+
 **Báscula** (`TipperBed`):
 Compartimento de carga aberto e basculante do caminhão que transporta terra e entulho.
 _Avoid_: Caçamba, carroceria

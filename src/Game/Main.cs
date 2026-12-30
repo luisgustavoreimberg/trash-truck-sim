@@ -23,8 +23,6 @@ public partial class Main : Node3D
     private Shift _shift = null!;
     private Collector _collector = null!;
     private PlayerControls _controls = null!;
-    /// <summary>To feel how a full truck drives without collecting. The shift knows nothing of it.</summary>
-    private bool _hasTestLoad;
     private bool _isCabView;
     private ChaseCamera _chaseCamera = null!;
     private Label _readout = null!;
@@ -49,7 +47,7 @@ public partial class Main : Node3D
     public override void _UnhandledKeyInput(InputEvent @event)
     {
         if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
-        if (key.Keycode == Key.C) _hasTestLoad = !_hasTestLoad;
+        if (key.Keycode == Key.C) _collector.TestLoadKg = _collector.TestLoadKg switch { null => _truck!.Spec.PayloadCapacityKg, > 0 => 0, _ => null };
         if (key.Keycode == Key.H) _readout.Visible = !_readout.Visible;
         var spot = key.Keycode switch
         {
@@ -79,12 +77,11 @@ public partial class Main : Node3D
         var truck = _truck!;
         truck.Commands = _controls.Next(truck, (float)delta);
         _collector.Step((float)delta);
-        truck.PayloadKg = ChosenPayload(truck);
     }
 
     public override void _Process(double delta)
     {
-        _notice.Show(_collector, _hasTestLoad);
+        _notice.Show(_collector);
         var truck = _truck!;
         var wheels = truck.Wheels.Select(w =>
             $"{WheelLabels[w.Name]}: {w.Compression * 100:0.0} cm, {w.LoadNewtons / 1000:0.0} kN, "
@@ -93,7 +90,7 @@ public partial class Main : Node3D
         _readout.Text = "Teclado: W/S aceleram e freiam, A/D viram (ou setas), R ré, M manual, Q/E marchas, V câmera, botão direito do mouse olha em volta\n"
             + "Controle: RT acelera, LT freia, analógico esquerdo vira, B ré, X manual, LB/RB marchas, Y câmera, analógico direito olha em volta\n"
             + "Coleta: F ou botão A aciona o braço, G ou direcional para cima aciona o compactador\n"
-            + "C carga de teste   H esconde este painel   Soltar o caminhão: 1 plano  2 curva  3 rampa  4 terra  5 descida longa  6 pátio  7 vilarejo  8 descida do vilarejo\n\n"
+            + "C carga de teste: cheio, vazio ou a do turno   H esconde este painel   Soltar o caminhão: 1 plano  2 curva  3 rampa  4 terra  5 descida longa  6 pátio  7 vilarejo  8 descida do vilarejo\n\n"
             + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h   Marcha: {GearLabel(truck.Powertrain.Gear)}   "
             + $"Câmbio: {(truck.Commands.ManualGear is null ? "automático" : "manual")}   Motor: {truck.Powertrain.EngineRpm:0} rpm   "
             + $"Peso: {truck.Mass:0} kg   Carga do turno: {_shift.PayloadKg:0} kg\n"
@@ -103,8 +100,6 @@ public partial class Main : Node3D
 
     // Whole number, so a parked truck does not read as "-0".
     private static int KmPerHour(float metersPerSecond) => Mathf.RoundToInt(metersPerSecond * 3.6f);
-
-    private float ChosenPayload(Truck truck) => _hasTestLoad ? truck.Spec.PayloadCapacityKg : (float)_shift.PayloadKg;
 
     private static string GearLabel(int gear) => gear switch { < 0 => "ré", 0 => "neutro", _ => $"{gear}ª" };
 
@@ -117,7 +112,7 @@ public partial class Main : Node3D
         var spot = GetNode<Marker3D>(spotPath);
         _truck = truck;
         _truck.Transform = spot.GlobalTransform.Translated(Vector3.Up);
-        _truck.PayloadKg = ChosenPayload(_truck);
+        _truck.PayloadKg = _collector.PayloadKg;
         AddChild(_truck);
         _collector.Use(_truck);
         GetNode<EngineSound>("EngineSound").Truck = _truck;

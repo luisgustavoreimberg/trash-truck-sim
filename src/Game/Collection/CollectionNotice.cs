@@ -6,8 +6,12 @@ namespace TrashTruck.Game;
 /// <summary>Tells the player, in few words, how the collection is going and what to do next.</summary>
 public partial class CollectionNotice : Label
 {
-    public void Show(Collector collector, bool hasTestLoad) =>
-        Text = Describe(collector) + (hasTestLoad ? "\nCARGA DE TESTE: caminhão cheio, sem alterar o turno. C desliga" : "");
+    public void Show(Collector collector) => Text = Describe(collector) + collector.TestLoadKg switch
+    {
+        null => "",
+        0 => "\nCARGA DE TESTE: caminhão vazio, sem alterar o turno. C volta à carga do turno",
+        _ => "\nCARGA DE TESTE: caminhão cheio, sem alterar o turno. C esvazia",
+    };
 
     public static string Describe(Collector collector)
     {

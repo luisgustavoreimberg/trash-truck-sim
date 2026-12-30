@@ -18,6 +18,9 @@ public partial class Compactor : Node3D
     private Node3D[] _bags = [];
     private Vector3[] _landed = [];
 
+    /// <summary>How far the blade is from its resting place, in m.</summary>
+    public float BladeTravel => _blade.Position.Z - BladeRest;
+
     public override void _Ready()
     {
         _blade = GetNode<Node3D>("Blade");
