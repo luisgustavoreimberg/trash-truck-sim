@@ -36,6 +36,10 @@ _Avoid_: Queimadouro, centro de coleta, ponto de coleta, lixão
 Sede da empresa, com a garagem e a gestão. É vizinha da usina, mas é um lugar distinto dela.
 _Avoid_: Centro de coleta, usina
 
+**Via** (`Road`):
+Caminho por onde os veículos circulam, com uma largura e um piso. Cada extremidade é conectada, quando leva a outra via ou a um lugar, ou inacabada.
+_Avoid_: Pista, rota
+
 **Bloqueio de obras** (`RoadworkBarrier`):
 Fechamento visível, sinalizado como "em obras", no ponto em que uma via ainda não tem continuação. É o único modo de encerrar uma via inacabada.
 _Avoid_: Parede invisível, limite do mapa

@@ -57,11 +57,15 @@ public partial class Road : Path3D
 
     public Vector3 ClosestCenter(Vector3 point) => Curve.GetClosestPoint(point);
 
-    /// <summary>Level distance from the edge of the road, negative on it.</summary>
+    /// <summary>Level distance from the edge of the road, negative on it. The road does not go past its ends.</summary>
     public float DistanceFromEdge(Vector3 point)
     {
-        var offset = point - ClosestCenter(point);
-        return new Vector2(offset.X, offset.Z).Length() - Width / 2;
+        var offset = Curve.GetClosestOffset(point);
+        var away = point - CenterAt(offset);
+        away.Y = 0;
+        var fromSide = away.Length() - Width / 2;
+        if (offset <= 0) return Mathf.Max(fromSide, -away.Dot(HeadingAt(0)));
+        return offset >= Length ? Mathf.Max(fromSide, away.Dot(HeadingAt(Length))) : fromSide;
     }
 
     /// <summary>Where the road starts and finishes, each with the direction that leaves the road.</summary>

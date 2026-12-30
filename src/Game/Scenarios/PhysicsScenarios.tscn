@@ -7,7 +7,7 @@
 [ext_resource type="Resource" path="res://Track/Surfaces/Dirt.tres" id="dirt"]
 [ext_resource type="PackedScene" path="res://Village/Village.tscn" id="village"]
 
-[sub_resource type="Curve3D" id="village_route"]
+[sub_resource type="Curve3D" id="lap_path"]
 _data = {
 "points": PackedVector3Array(0, 0, 0, 0, 0, 0, -60, 0, 50, 0, 0, 0, 0, 0, -4.4184, -60, 0, -62, -4.4184, 0, 0, 0, 0, 0, -52, 0, -70, 0, 0, 0, 4.4184, 0, 0, 4, 0, -70, -4.3471, -0.7904, 0, 0, 0, 0, 19.871, 1.4311, -70, 0, 0, 0, 4.3471, 0.7904, 0, 70.129, 10.5689, -70, -4.4184, 0, 0, 0, 0, 0, 86, 12, -70, 0, 0, 0, 9.9414, 0, 0, 102, 12, -70, 0, 0, -9.9414, 0, 0, 0, 120, 12, -52, 0, 0, 0, 0, 0, 4.4184, 120, 12, -48, 0, -0.5163, -4.3881, 0, 0, 0, 120, 12.9347, -32.0548, 0, 0, 0, 0, 0.5163, 4.3881, 120, 23.0653, 54.0548, 0, 0, -4.4184, 0, 0, 0, 120, 24, 70, 0, 0, 0, 0, 0, 9.9414, 120, 24, 72, 9.9414, 0, 0, 0, 0, 0, 102, 24, 90, 0, 0, 0, -4.4184, 0, 0, 93, 24, 90, 4.3326, 0.8665, 0, 0, 0, 0, 77.1554, 22.4311, 90, 0, 0, 0, -4.3326, -0.8665, 0, -27.1554, 1.5689, 90, 4.4184, 0, 0, 0, 0, 0, -43, 0, 90, 0, 0, 0, -4.4184, 0, 0, -52, 0, 90, 0, 0, 4.4184, 0, 0, 0, -60, 0, 82, 0, 0, 0, 0, 0, 0, -60, 0, 70),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
@@ -60,5 +60,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 190)
 [node name="Village" parent="." instance=ExtResource("village")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3000, 0, 0)
 
-[node name="VillageRoute" type="Path3D" parent="Village"]
-curve = SubResource("village_route")
+[node name="LapPath" type="Path3D" parent="Village"]
+curve = SubResource("lap_path")
