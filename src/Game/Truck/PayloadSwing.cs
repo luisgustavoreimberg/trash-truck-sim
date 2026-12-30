@@ -3,9 +3,8 @@ using Godot;
 namespace TrashTruck.Game;
 
 /// <summary>
-/// The part of the payload that swings from side to side like a pendulum. The suspension settles within one change of
-/// direction, but the load is barely damped. A single curve moves it little; turns repeated in its rhythm make it swing
-/// wider each time, until it takes the truck with it.
+/// The part of the payload that swings from side to side like a pendulum. Friction holds it through ordinary driving and
+/// settles it afterwards. Hard turns repeated in its rhythm overcome the friction and make it swing wider each time.
 /// </summary>
 public sealed class PayloadSwing
 {
@@ -26,7 +25,8 @@ public sealed class PayloadSwing
         _lastVelocity = truck.LinearVelocity;
 
         var frequency = Mathf.Tau / spec.PayloadSwingPeriod;
-        _speed += (push * spec.PayloadSwingResponse - frequency * frequency * Offset - 2 * spec.PayloadSwingDamping * frequency * _speed) * delta;
+        var pull = push * spec.PayloadSwingResponse - frequency * frequency * Offset;
+        _speed = Mathf.MoveToward(_speed + pull * delta, 0, spec.PayloadSwingFriction * delta);
         Offset += _speed * delta;
         if (Mathf.Abs(Offset) > spec.PayloadSwingLimit)
         {

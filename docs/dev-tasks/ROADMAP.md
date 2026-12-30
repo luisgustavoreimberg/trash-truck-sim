@@ -2,7 +2,7 @@
 
 Todas as versões do jogo, do protótipo ao lançamento. Este arquivo mostra versões, pontos e progresso. Os detalhes de cada tarefa ficam na spec e nos tickets da versão. Os termos seguem o [glossário](../../GLOSSARY.md).
 
-**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 a T08 e T20 concluídas. Próximo passo: T09, com o usuário (T13 pode andar em paralelo).
+**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 a T08 e T20 concluídas. T09 em andamento: física aprovada; falta o usuário avaliar tombamento, câmera e visual e decidir sobre o Godot (T13 pode andar em paralelo).
 
 | Versão | Entrega | Situação |
 |---|---|---|

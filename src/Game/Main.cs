@@ -111,7 +111,10 @@ public partial class Main : Node3D
         ShowChosenCamera();
     }
 
-    // The cab camera does not draw the visual layer of the windshield, which is an opaque box.
-    private void ShowChosenCamera() =>
+    // The cab camera does not draw the visual layer of the windows, which are opaque.
+    private void ShowChosenCamera()
+    {
+        _chaseCamera.IsInUse = !_isCabView;
         (_isCabView ? _truck!.GetNode<Camera3D>("CabCamera") : _chaseCamera.Camera).MakeCurrent();
+    }
 }

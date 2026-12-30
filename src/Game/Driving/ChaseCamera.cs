@@ -19,6 +19,9 @@ public partial class ChaseCamera : Node3D
 
     public Camera3D Camera { get; private set; } = null!;
 
+    /// <summary>False while another camera shows the game, as the one in the cab.</summary>
+    public bool IsInUse { get; set; } = true;
+
     public override void _Ready()
     {
         _arm = GetNode<SpringArm3D>("Arm");
@@ -48,7 +51,7 @@ public partial class ChaseCamera : Node3D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is InputEventMouseMotion motion && motion.ButtonMask.HasFlag(MouseButtonMask.Right))
+        if (IsInUse && @event is InputEventMouseMotion motion && motion.ButtonMask.HasFlag(MouseButtonMask.Right))
             Turn(motion.Relative * Settings.MouseLookSensitivity);
     }
 
@@ -56,7 +59,7 @@ public partial class ChaseCamera : Node3D
     {
         _sinceLook += delta;
         var stick = Input.GetVector("look_left", "look_right", "look_up", "look_down");
-        if (stick != Vector2.Zero) Turn(stick * Settings.StickLookRate * delta);
+        if (IsInUse && stick != Vector2.Zero) Turn(stick * Settings.StickLookRate * delta);
         if (Input.IsMouseButtonPressed(MouseButton.Right)) _sinceLook = 0;
 
         // Parked, the player may be inspecting the truck. On the move, the road matters more.

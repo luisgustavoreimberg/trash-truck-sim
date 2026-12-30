@@ -29,7 +29,7 @@ public partial class ModelBuilder : Node
     private static readonly Material Stone = Paint("bdb8ad", 0.9f);
     private static readonly Material Roof = Paint("b5533c", 0.85f);
 
-    /// <summary>Steers the cylinders, built upright, to lie across or along the truck.</summary>
+    // Turn the cylinders, built upright, to lie across or along the truck.
     private static readonly Basis Across = new(Vector3.Forward, Mathf.Pi / 2);
     private static readonly Basis Along = new(Vector3.Right, Mathf.Pi / 2);
 
@@ -168,7 +168,7 @@ public partial class ModelBuilder : Node
 
     private static void Compactor(LowPolyMesh m)
     {
-        // Box with a slightly rounded roof.
+        // Box with chamfered edges.
         m.Extrude(Green, [new(-1.36f, 0.68f), new(1.72f, 0.68f), new(1.72f, 2.5f), new(-1.36f, 2.5f)], 2.02f, 0.13f);
         m.Box(DarkGreen, new(0, 0.72f, 0.18f), new(2.08f, 0.12f, 3.1f), 0.02f);
         m.Box(White, new(0, 1.62f, 0.18f), new(2.035f, 0.2f, 2.86f), 0.005f);
