@@ -47,6 +47,13 @@ public partial class ModelBuilder : Node
         Save("Track/Models/Bin.res", Bin());
         Save("Track/Models/TrashBag.res", TrashBag());
         Save("Track/Models/Fence.res", Fence());
+        Save("Village/Models/PowerPlant.res", PowerPlant());
+
+        var roads = GD.Load<PackedScene>("res://Village/Roads.tscn").Instantiate();
+        var village = new VillageBuilder([.. roads.GetChildren().Cast<Road>()]);
+        SaveSolid("Village/Models/Terrain", village.Terrain(Paint("5a8040", 1)));
+        SaveSolid("Village/Models/Walls", village.Walls(Stone));
+        roads.Free();
         GetTree().Quit();
     }
 
@@ -60,9 +67,19 @@ public partial class ModelBuilder : Node
         EmissionEnergyMultiplier = glow,
     };
 
-    private static void Save(string path, LowPolyMesh model)
+    private static void Save(string path, LowPolyMesh model) => Save(path, model.Build());
+
+    /// <summary>The mesh and a collision shape that follows it exactly.</summary>
+    private static void SaveSolid(string path, LowPolyMesh model)
     {
-        var error = ResourceSaver.Save(model.Build(), $"res://{path}", ResourceSaver.SaverFlags.Compress);
+        var mesh = model.Build();
+        Save($"{path}.res", mesh);
+        Save($"{path}Shape.res", mesh.CreateTrimeshShape());
+    }
+
+    private static void Save(string path, Resource resource)
+    {
+        var error = ResourceSaver.Save(resource, $"res://{path}", ResourceSaver.SaverFlags.Compress);
         if (error != Error.Ok) GD.PushError($"{path}: {error}");
     }
 
@@ -337,6 +354,26 @@ public partial class ModelBuilder : Node
         var m = new LowPolyMesh();
         foreach (var y in new[] { 0.35f, 0.75f }) m.Box(White, new(0, y, 0.03f), new(4, 0.08f, 0.04f), 0.01f);
         for (var i = 0; i < 16; i++) m.Extrude(White, [new(-0.02f, 0.05f), new(0.01f, 0.05f), new(0.01f, 1.0f), new(-0.02f, 1.0f)], 0.12f, 0.008f, -1.875f + i * 0.25f);
+        return m;
+    }
+
+    /// <summary>Its door faces the unloading area, marked on the floor of the yard.</summary>
+    private static LowPolyMesh PowerPlant()
+    {
+        var m = new LowPolyMesh();
+        m.Box(Stone, new(0, 0.3f, 0), new(24, 0.6f, 12), 0.05f).Box(White, new(0, 5, 0), new(23.6f, 9, 11.6f), 0.1f);
+        m.Box(Green, new(0, 9.2f, 0), new(24, 0.9f, 12), 0.1f).Box(DarkSteel, new(0, 9.75f, 0), new(23, 0.3f, 11), 0.05f);
+        m.Box(DarkSteel, new(0, 2.8f, -5.85f), new(7, 5.6f, 0.3f), 0.05f);
+        for (var i = 0; i < 8; i++) m.Box(Steel, new(0, 0.5f + i * 0.68f, -6.02f), new(6.6f, 0.56f, 0.1f), 0.02f);
+        foreach (var x in new[] { -8.5f, 8.5f }) m.Box(Glass, new(x, 6, -5.85f), new(4.5f, 1.4f, 0.2f), 0.03f);
+        foreach (var x in new[] { -7f, -3f })
+        {
+            m.Cylinder(Stone, new(x, 14, 2.5f), 1, 9, 14, 0.05f);
+            foreach (var y in new[] { 16f, 17.6f }) m.Cylinder(Red, new(x, y, 2.5f), 1.04f, 0.8f, 14);
+        }
+
+        foreach (var x in new[] { -2.5f, 2.5f }) m.Box(Yellow, new(x, 0.01f, -12.5f), new(0.2f, 0.02f, 9), 0.005f);
+        foreach (var z in new[] { -17f, -8f }) m.Box(Yellow, new(0, 0.01f, z), new(5.2f, 0.02f, 0.2f), 0.005f);
         return m;
     }
 }

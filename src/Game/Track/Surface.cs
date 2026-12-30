@@ -10,7 +10,7 @@ namespace TrashTruck.Game;
 [GlobalClass]
 public partial class Surface : Resource
 {
-    private static readonly StringName MetadataKey = "surface";
+    public static readonly StringName MetadataKey = "surface";
     private static readonly HashSet<ulong> ReportedColliders = [];
 
     [Export] public string DisplayName { get; set; } = "";

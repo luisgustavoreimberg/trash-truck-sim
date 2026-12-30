@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Main.cs" id="script"]
 [ext_resource type="PackedScene" path="res://Track/TestTrack.tscn" id="track"]
+[ext_resource type="PackedScene" path="res://Village/Village.tscn" id="village"]
 [ext_resource type="PackedScene" path="res://Truck/Truck.tscn" id="truck"]
 [ext_resource type="Script" path="res://Truck/EngineSound.cs" id="engine_sound"]
 [ext_resource type="PackedScene" path="res://Driving/ChaseCamera.tscn" id="chase_camera"]
@@ -44,6 +45,9 @@ TruckScene = ExtResource("truck")
 Settings = ExtResource("driving_settings")
 
 [node name="TestTrack" parent="." instance=ExtResource("track")]
+
+[node name="Village" parent="." instance=ExtResource("village")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3000, 0, 0)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("environment")

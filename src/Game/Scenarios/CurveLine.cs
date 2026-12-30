@@ -27,6 +27,12 @@ public static class CurveLine
     public static float SteeringFor(Truck truck)
     {
         var target = CenterAt(ProgressAt(truck.GlobalPosition) + LookAhead);
+        return SteeringToward(truck, target);
+    }
+
+    /// <summary>Steering command of the arc that takes the truck to a point seen from above.</summary>
+    public static float SteeringToward(Truck truck, Vector2 target)
+    {
         var local = truck.ToLocal(new Vector3(target.X, truck.GlobalPosition.Y, target.Y));
         var curvature = 2 * local.X / local.LengthSquared();
         var wheelbase = truck.Wheels[^1].Position.Z - truck.Wheels[0].Position.Z;

@@ -5,7 +5,7 @@ using TrashTruck.Core;
 
 namespace TrashTruck.Game;
 
-/// <summary>Physics prototype: lets the player drive on the test track and shows what each wheel is doing.</summary>
+/// <summary>Physics prototype: lets the player drive in the village and on the test track, and shows what each wheel is doing.</summary>
 public partial class Main : Node3D
 {
     [Export] public PackedScene TruckScene { get; set; } = null!;
@@ -34,7 +34,7 @@ public partial class Main : Node3D
         var shift = new Shift(new Route([new CollectionStop(wasteKg: 40)]));
         GD.Print($"Turno iniciado. Paradas pendentes: {shift.PendingStops.Count}");
 
-        DropTruckAt("Flat");
+        DropTruckAt("Village/Spots/Start");
     }
 
     public override void _UnhandledKeyInput(InputEvent @event)
@@ -44,12 +44,14 @@ public partial class Main : Node3D
         if (key.Keycode == Key.H) _readout.Visible = !_readout.Visible;
         var spot = key.Keycode switch
         {
-            Key.Key1 => "Flat",
-            Key.Key2 => "Curve",
-            Key.Key3 => "Ramp",
-            Key.Key4 => "Dirt",
-            Key.Key5 => "Descent",
-            Key.Key6 => "Yard",
+            Key.Key1 => "TestTrack/Spots/Flat",
+            Key.Key2 => "TestTrack/Spots/Curve",
+            Key.Key3 => "TestTrack/Spots/Ramp",
+            Key.Key4 => "TestTrack/Spots/Dirt",
+            Key.Key5 => "TestTrack/Spots/Descent",
+            Key.Key6 => "TestTrack/Spots/Yard",
+            Key.Key7 => "Village/Spots/Start",
+            Key.Key8 => "Village/Spots/Descent",
             _ => null,
         };
         if (spot is not null) DropTruckAt(spot);
@@ -79,7 +81,7 @@ public partial class Main : Node3D
         var hottest = truck.Wheels.Select(w => w.Brake).MaxBy(b => b.TemperatureC)!;
         _readout.Text = "Teclado: W/S aceleram e freiam, A/D viram (ou setas), R ré, M manual, Q/E marchas, V câmera, botão direito do mouse olha em volta\n"
             + "Controle: RT acelera, LT freia, analógico esquerdo vira, B ré, X manual, LB/RB marchas, Y câmera, analógico direito olha em volta\n"
-            + "C vazio ou cheio   H esconde este painel   Soltar o caminhão: 1 plano  2 curva  3 rampa  4 terra  5 descida longa  6 pátio\n\n"
+            + "C vazio ou cheio   H esconde este painel   Soltar o caminhão: 1 plano  2 curva  3 rampa  4 terra  5 descida longa  6 pátio  7 vilarejo  8 descida do vilarejo\n\n"
             + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h   Marcha: {GearLabel(truck.Powertrain.Gear)}   "
             + $"Câmbio: {(truck.Commands.ManualGear is null ? "automático" : "manual")}   Motor: {truck.Powertrain.EngineRpm:0} rpm   "
             + $"Peso: {truck.Mass:0} kg\n"
@@ -97,10 +99,10 @@ public partial class Main : Node3D
     private static string GroundLabel(Wheel wheel) =>
         !wheel.IsColliding() ? "no ar" : wheel.Surface?.DisplayName ?? "piso sem tipo";
 
-    private void DropTruckAt(string spotName)
+    private void DropTruckAt(string spotPath)
     {
         _truck?.QueueFree();
-        var spot = GetNode<Marker3D>($"TestTrack/Spots/{spotName}");
+        var spot = GetNode<Marker3D>(spotPath);
         _truck = TruckScene.Instantiate<Truck>();
         _truck.Transform = spot.GlobalTransform.Translated(Vector3.Up);
         _truck.PayloadKg = ChosenPayload(_truck);

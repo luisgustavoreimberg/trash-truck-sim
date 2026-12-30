@@ -1,0 +1,138 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Village/Road.cs" id="road"]
+[ext_resource type="Resource" path="res://Track/Surfaces/Asphalt.tres" id="asphalt_surface"]
+[ext_resource type="Resource" path="res://Track/Surfaces/Dirt.tres" id="dirt_surface"]
+
+[sub_resource type="StandardMaterial3D" id="asphalt"]
+albedo_color = Color(0.27, 0.27, 0.3, 1)
+
+[sub_resource type="StandardMaterial3D" id="dirt"]
+albedo_color = Color(0.5, 0.35, 0.2, 1)
+
+[sub_resource type="Curve3D" id="Avenue"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -60, 0, 115, 0, 0, 0, 0, 0, 0, -60, 0, -105),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="NarrowStreet"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -60, 0, -70, 0, 0, 0, 0, 0, 0, 0, 0, -70),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="BackStreet"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -30, 0, -70, 0, 0, 0, 0, 0, 5.523, -30, 0, -20, 5.523, 0, 0, 0, 0, 0, -40, 0, -10, 0, 0, 0, 0, 0, 0, -60, 0, -10),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="NewStreet"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -30, 0, -70, 0, 0, 0, 0, 0, 0, -30, 0, -105),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Climb"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, -70, 0, 0, 0, 4.4184, 0, 0, 4, 0, -70, -4.3471, -0.7904, 0, 0, 0, 0, 19.871, 1.4311, -70, 0, 0, 0, 4.3471, 0.7904, 0, 70.129, 10.5689, -70, -4.4184, 0, 0, 0, 0, 0, 86, 12, -70, 0, 0, 0, 0, 0, 0, 95, 12, -70),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
+[sub_resource type="Curve3D" id="DirtRoad"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 95, 12, -70, 0, 0, 0, 9.9414, 0, 0, 102, 12, -70, 0, 0, -9.9414, 0, 0, 0, 120, 12, -52, 0, 0, 0, 0, 0, 4.4184, 120, 12, -48, 0, -0.5163, -4.3881, 0, 0, 0, 120, 12.9347, -32.0548, 0, 0, 0, 0, 0.5163, 4.3881, 120, 23.0653, 54.0548, 0, 0, -4.4184, 0, 0, 0, 120, 24, 70, 0, 0, 0, 0, 0, 9.9414, 120, 24, 72, 9.9414, 0, 0, 0, 0, 0, 102, 24, 90, 0, 0, 0, 0, 0, 0, 97, 24, 90),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 10
+
+[sub_resource type="Curve3D" id="Descent"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 97, 24, 90, 0, 0, 0, -4.4184, 0, 0, 93, 24, 90, 4.3326, 0.8665, 0, 0, 0, 0, 77.1554, 22.4311, 90, 0, 0, 0, -4.3326, -0.8665, 0, -27.1554, 1.5689, 90, 4.4184, 0, 0, 0, 0, 0, -43, 0, 90, 0, 0, 0, 0, 0, 0, -60, 0, 90),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
+[sub_resource type="Curve3D" id="PlantYard"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -60, 0, 20, 0, 0, 0, 0, 0, 0, -92, 0, 20),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[node name="Roads" type="Node3D"]
+
+[node name="Avenue" type="Path3D" parent="."]
+curve = SubResource("Avenue")
+script = ExtResource("road")
+Width = 10.0
+Surface = ExtResource("asphalt_surface")
+Paving = SubResource("asphalt")
+
+[node name="NarrowStreet" type="Path3D" parent="."]
+curve = SubResource("NarrowStreet")
+script = ExtResource("road")
+Width = 5.0
+Surface = ExtResource("asphalt_surface")
+Paving = SubResource("asphalt")
+Start = 1
+Finish = 1
+
+[node name="BackStreet" type="Path3D" parent="."]
+curve = SubResource("BackStreet")
+script = ExtResource("road")
+Width = 5.0
+Surface = ExtResource("asphalt_surface")
+Paving = SubResource("asphalt")
+Start = 1
+Finish = 1
+
+[node name="NewStreet" type="Path3D" parent="."]
+curve = SubResource("NewStreet")
+script = ExtResource("road")
+Width = 5.0
+Surface = ExtResource("asphalt_surface")
+Paving = SubResource("asphalt")
+Start = 1
+
+[node name="Climb" type="Path3D" parent="."]
+curve = SubResource("Climb")
+script = ExtResource("road")
+Width = 6.0
+Surface = ExtResource("asphalt_surface")
+Paving = SubResource("asphalt")
+Start = 1
+Finish = 1
+
+[node name="DirtRoad" type="Path3D" parent="."]
+curve = SubResource("DirtRoad")
+script = ExtResource("road")
+Width = 6.0
+Surface = ExtResource("dirt_surface")
+Paving = SubResource("dirt")
+Start = 1
+Finish = 1
+
+[node name="Descent" type="Path3D" parent="."]
+curve = SubResource("Descent")
+script = ExtResource("road")
+Width = 6.0
+Surface = ExtResource("asphalt_surface")
+Paving = SubResource("asphalt")
+Start = 1
+Finish = 1
+
+[node name="PlantYard" type="Path3D" parent="."]
+curve = SubResource("PlantYard")
+script = ExtResource("road")
+Width = 24.0
+Surface = ExtResource("asphalt_surface")
+Paving = SubResource("asphalt")
+Start = 1
+Finish = 1

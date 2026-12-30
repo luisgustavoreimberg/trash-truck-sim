@@ -148,6 +148,7 @@ public partial class PhysicsScenarios : Node3D
             : new(Throttle: 0.5f, Brake: d.Truck.ForwardSpeed < -0.5f ? 0.5f : 0));
 
         LaunchControls();
+        LaunchVillage();
     }
 
     public override void _PhysicsProcess(double delta)
@@ -173,6 +174,7 @@ public partial class PhysicsScenarios : Node3D
             CheckControls();
             CheckChaseCamera();
             CheckRollover();
+            CheckVillage();
             CheckApprovedHandling();
             CheckNothingExplodes();
         }
