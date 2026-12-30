@@ -16,10 +16,14 @@ public partial class PhysicsScenarios
     /// <summary>Clearly above what the brakes reach with the key at full pressure the moment it is touched.</summary>
     private const float TappedBrakeHotC = 170;
     private const float CameraEndsAt = 22;
+    private const float OrbitFrom = 23;
+    private const float OrbitDrivesAt = 34;
 
     private static DrivingSettings Driving => GD.Load<DrivingSettings>("res://Driving/DrivingSettings.tres");
 
     private readonly List<(float Time, float Behind, float WallGap)> _cameraSamples = [];
+    /// <summary>Angle around the truck in degrees: 0 behind it, 90 on its right side, 180 in front.</summary>
+    private readonly List<(float Time, float Angle, float Height, float WallGap)> _orbitSamples = [];
     private float _rampCameraClosest = float.MaxValue;
 
     private void LaunchControls()
@@ -35,6 +39,17 @@ public partial class PhysicsScenarios
             _cameraSamples.Add((d.Time, DistanceBehind(camera, d.Truck), wall.GlobalPosition.Z - camera.Camera.GlobalPosition.Z));
             return d.Time < SettledAt || d.Truck.GlobalPosition.Z < 5 ? new(Brake: 1) : new(d.ThrottleFor(4));
         }), endsAt: CameraEndsAt);
+
+        // Backed up to the wall, looked at from all around, then driven away.
+        var orbitCamera = AddChaseCamera();
+        var look = Replay(new(Driving), OrbitScript(), until: OrbitDrivesAt);
+        Launch("Câmera ao redor", StraightStart, FilmedBy(orbitCamera, d =>
+        {
+            look(d);
+            var offset = d.Truck.ToLocal(orbitCamera.Camera.GlobalPosition);
+            _orbitSamples.Add((d.Time, Mathf.RadToDeg(Mathf.Atan2(offset.X, offset.Z)), offset.Y, wall.GlobalPosition.Z - orbitCamera.Camera.GlobalPosition.Z));
+            return d.Time < OrbitDrivesAt ? new(Brake: 1) : new(d.ThrottleFor(4));
+        }), endsAt: OrbitDrivesAt + 7);
 
         // Nose down on the ramp the back of the roof rises into the arm, which has to leave its own truck out.
         var rampCamera = AddChaseCamera();
@@ -130,6 +145,19 @@ public partial class PhysicsScenarios
         };
     }
 
+    private static List<(float At, InputEvent Event)> OrbitScript() =>
+    [
+        // A drag to the left takes the camera to the right side. Without the button the mouse does nothing.
+        .. Enumerable.Range(0, 30).Select(i => (OrbitFrom + i / 60f, (InputEvent)Drag(new(-10, 0), MouseButtonMask.Right))),
+        .. Enumerable.Range(0, 30).Select(i => (OrbitFrom + 2 + i / 60f, (InputEvent)Drag(new(-10, 0), 0))),
+        .. Enumerable.Range(0, 60).Select(i => (OrbitFrom + 3 + i / 60f, (InputEvent)Drag(new(0, 40), MouseButtonMask.Right))),
+        // Down again, to where the wall is in the way, and more than one full turn on the stick.
+        .. Enumerable.Range(0, 20).Select(i => (OrbitFrom + 4.6f + i / 60f, (InputEvent)Drag(new(0, -40), MouseButtonMask.Right))),
+        (OrbitFrom + 5, Axis(JoyAxis.RightX, 1)), (OrbitFrom + 9, Axis(JoyAxis.RightX, 0)),
+    ];
+
+    private static InputEventMouseMotion Drag(Vector2 relative, MouseButtonMask buttons) => new() { Relative = relative, ButtonMask = buttons };
+
     private static void Send(InputEvent @event)
     {
         Input.ParseInputEvent(@event);
@@ -206,6 +234,15 @@ public partial class PhysicsScenarios
         Check("Câmera externa: do lado do caminhão com parede atrás", walled.WallGap, m => m > 0.5f, "m antes do muro");
         Check("Câmera externa: chega mais perto", walled.Behind, m => m < openDistance - 1, "m atrás");
         Check("Câmera externa: volta à distância sem parede", open.Behind, m => Math.Abs(m - openDistance) < 0.1f, "m atrás");
+        (float Time, float Angle, float Height, float WallGap) Orbit(float time) => _orbitSamples.First(s => s.Time >= time);
+        Check("Câmera ao redor: arrastar com o botão direito mostra o lado", Orbit(OrbitFrom + 1).Angle, a => a is > 45 and < 135, "graus");
+        Check("Câmera ao redor: sem o botão, o mouse não move", Math.Abs(Orbit(OrbitFrom + 2.9f).Angle - Orbit(OrbitFrom + 1.9f).Angle), a => a < 0.5f, "graus");
+        Check("Câmera ao redor: arrastar para baixo sobe a câmera", Orbit(OrbitFrom + 4.5f).Height - Orbit(OrbitFrom + 2.9f).Height, m => m > 3, "m");
+        Check("Câmera ao redor: não passa por cima do caminhão", Math.Abs(Orbit(OrbitFrom + 4.5f).Angle - Orbit(OrbitFrom + 2.9f).Angle), a => a < 5, "graus");
+        Check("Câmera ao redor: o analógico direito mostra a frente", _orbitSamples.Where(s => s.Time > OrbitFrom + 5).Max(s => Math.Abs(s.Angle)), a => a > 170, "graus");
+        Check("Câmera ao redor: não atravessa o muro", _orbitSamples.Where(s => s.Time > OrbitFrom + 5).Min(s => s.WallGap), m => m > 0.5f, "m antes do muro");
+        Check("Câmera ao redor: parado, fica onde foi deixada", Math.Abs(Orbit(OrbitDrivesAt - 0.1f).Angle - Orbit(OrbitFrom + 9.2f).Angle), a => a < 0.5f, "graus");
+        Check("Câmera ao redor: andando, volta para trás do caminhão", Math.Abs(_orbitSamples[^1].Angle), a => a < 3, "graus");
         Check("Câmera externa: não esbarra no próprio caminhão", _rampCameraClosest, m => Math.Abs(m - openDistance) < 0.1f, "m atrás");
         Check("Câmera externa: a rampa deixa o caminhão de bico para baixo", Drive("Câmera na rampa").Samples[^1].Basis.Z.Y, y => y > 0.15f, "de inclinação");
     }

@@ -31,4 +31,22 @@ public partial class DrivingSettings : Resource
 
     /// <summary>How fast the camera swings behind the truck when it turns.</summary>
     [Export] public float CameraTurnRate { get; set; }
+
+    [ExportGroup("Looking around")]
+    /// <summary>In degrees per pixel dragged.</summary>
+    [Export] public float MouseLookSensitivity { get; set; }
+
+    /// <summary>In degrees per second with the stick all the way.</summary>
+    [Export] public float StickLookRate { get; set; }
+
+    /// <summary>Limits up and down, relative to the view from behind.</summary>
+    [Export] public float LookLowestDegrees { get; set; }
+
+    [Export] public float LookHighestDegrees { get; set; }
+
+    /// <summary>After this long without looking around, in s, the camera goes back behind a moving truck.</summary>
+    [Export] public float LookReturnDelay { get; set; }
+
+    /// <summary>In m/s. Slower than this, the camera stays where the player left it.</summary>
+    [Export] public float LookReturnSpeed { get; set; }
 }
