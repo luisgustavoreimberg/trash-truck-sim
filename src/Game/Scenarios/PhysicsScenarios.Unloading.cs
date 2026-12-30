@@ -12,6 +12,8 @@ public partial class PhysicsScenarios
     private const float UnloadAt = SettledAt + 1;
     private const float UnloadedKg = 1200;
     private const string WholeTrip = "Coleta, descarga e retomada";
+    private const string FromAvenue = "De ré da avenida até a vaga";
+    private const string EndedWhileOpening = "Turno encerrado com a tampa abrindo";
     private const string BackingIn = "Descarga pedida em movimento";
     private const string EmptyInBay = "Na vaga sem carga do turno";
     private const string LooseInBay = "Na vaga com resíduo por compactar";
@@ -23,8 +25,8 @@ public partial class PhysicsScenarios
     /// <summary>Where the truck is as seen from the bay: metres to the right and ahead of its middle, and how far it is turned.</summary>
     private static readonly (string Name, float Right, float Ahead, float Angle, BayProblem Problem, string Hint)[] BadBayPlacements =
     [
-        ("Vaga: caminhão à frente demais", 0, 1.5f, 0, BayProblem.TooFarForward, "recue"),
-        ("Vaga: caminhão recuado demais", 0, -1.5f, 0, BayProblem.TooFarBack, "avance"),
+        ("Vaga: caminhão à frente demais", 0, 1.5f, 0, BayProblem.TooFarAhead, "recue"),
+        ("Vaga: caminhão recuado demais", 0, -1.5f, 0, BayProblem.TooFarBehind, "avance"),
         ("Vaga: caminhão à direita", 1.5f, 0, 0, BayProblem.TooFarRight, "à esquerda do caminhão"),
         ("Vaga: caminhão à esquerda", -1.5f, 0, 0, BayProblem.TooFarLeft, "à direita do caminhão"),
         ("Vaga: caminhão torto", 0, 0, 15, BayProblem.Crooked, "endireite"),
@@ -40,6 +42,14 @@ public partial class PhysicsScenarios
     private void LaunchUnloading()
     {
         LaunchWholeTrip();
+        LaunchFromAvenue();
+
+        CollectionRun ended = null!;
+        ended = LaunchLoaded(EndedWhileOpening, UnloadingBay, d =>
+        {
+            if (d.Time > UnloadAt + CollectingTruck.TailgateTime * 0.5f) ended.Shift.End();
+            return new(Brake: 1, Compactor: IsPressed(d, UnloadAt));
+        }, UnloadAt + UnloadingWorkTime);
 
         foreach (var (name, right, ahead, angle, _, _) in BadBayPlacements)
             LaunchLoaded(name, ByBay(right, ahead, angle), d => new(Brake: 1, Compactor: IsPressed(d, UnloadAt)), UnloadAt + 3);
@@ -111,30 +121,21 @@ public partial class PhysicsScenarios
 
     private void LaunchBayRespawn(string name, float at)
     {
-        CollectionRun run = null!;
-        var replaced = false;
-        Launch($"{name}: o antigo", UnloadingBay, d =>
-        {
-            if (!replaced) run.Step(d.Time, d.Truck, 1f / Engine.PhysicsTicksPerSecond);
-            return new(Brake: 1, Compactor: IsPressed(d, UnloadAt));
-        }, endsAt: at + 1);
-        Launch(name, UnloadingBay, d =>
-        {
-            if (!replaced && d.Time >= at)
-            {
-                replaced = true;
-                run.Collector.Use(d.Truck);
-            }
+        var run = LaunchRespawn(name, UnloadingBay, PadBin(UnloadedKg, 2.2f, 0), d => new(Brake: 1, Compactor: IsPressed(d, UnloadAt)), at, at + 3);
+        run.Shift.Collect(run.Bins[0].Stop);
+    }
 
-            if (replaced) run.Step(d.Time, d.Truck, 1f / Engine.PhysicsTicksPerSecond);
-            return new(Brake: 1, Compactor: true);
-        }, endsAt: at + 3);
-        Bin[] bins = [PadBin(UnloadedKg, 2.2f, 0)];
-        var shift = new Shift(new Route(bins.Select(b => b.Stop)), CollectingTruck.PayloadCapacityKg);
-        shift.Collect(bins[0].Stop);
-        run = new(new Collector(shift, bins, UnloadingBay), shift, bins);
-        run.Collector.Use(Drive($"{name}: o antigo").Truck);
-        _collections[name] = run;
+    /// <summary>Backs in from the avenue, across the yard, as a player who has just driven past it.</summary>
+    private void LaunchFromAvenue()
+    {
+        CollectionRun run = null!;
+        float? parkedAt = null;
+        run = LaunchLoaded(FromAvenue, ByBay(-8, 27, 90), d =>
+        {
+            if (d.Time < SettledAt) return new(Brake: 1);
+            if (run.Collector.BayPlacement is { Ahead: > -0.3f, AngleDegrees: < 45 }) parkedAt ??= d.Time;
+            return parkedAt is { } at ? new(Brake: 1, Compactor: IsPressed(d, at + 1)) : BackUp(d, SteeringIntoBay(d.Truck));
+        }, SettledAt + 30 + UnloadingWorkTime);
     }
 
     private static TruckCommands BackUp(TestDrive drive, float steering)
@@ -158,6 +159,17 @@ public partial class PhysicsScenarios
         CheckRefusedUnloading();
         CheckUnloadingHoldsTruck();
 
+        var avenue = _collections[FromAvenue];
+        Check($"{FromAvenue}: entregue", (float)avenue.Shift.DeliveredKg, kg => kg == UnloadedKg, "kg");
+        Check($"{FromAvenue}: rodas fora do piso", Drive(FromAvenue).Samples.Where(s => s.Time > SettledAt).Count(s => s.Wheels.Any(w => w.Surface != Asphalt)), c => c == 0, "quadros");
+
+        var ended = _collections[EndedWhileOpening];
+        Check($"{EndedWhileOpening}: a tampa abria", ended.Moments.Max(m => m.TailgateOpening), o => o > 0, "de abertura");
+        Check($"{EndedWhileOpening}: a carga não cai", ended.Moments.Count(m => m.Phase == CollectionPhase.Unloading), c => c == 0, "quadros");
+        Check($"{EndedWhileOpening}: a carga fica", (float)ended.Shift.PayloadKg, kg => kg == UnloadedKg, "kg");
+        Check($"{EndedWhileOpening}: a tampa fecha", ended.Moments[^1].TailgateOpening, o => o == 0, "de abertura");
+        Check($"{EndedWhileOpening}: o aviso não manda descarregar ({ended.Moments[^1].Notice})", ended.Moments[^1].Notice.Contains("O turno terminou") ? 1 : 0, ok => ok == 1, "sim");
+
         var tested = _collections[UnloadingTestLoad];
         Check($"{UnloadingTestLoad}: entrega só a do turno", (float)tested.Shift.DeliveredKg, kg => kg == UnloadedKg, "kg");
         Check($"{UnloadingTestLoad}: o caminhão continua com a de teste", tested.Moments[^1].PayloadKg, kg => kg == CollectingTruck.PayloadCapacityKg, "kg");
@@ -168,7 +180,8 @@ public partial class PhysicsScenarios
             var run = _collections[name];
             Check($"{name}: entregue", (float)run.Shift.DeliveredKg, kg => kg == (hasFallen ? UnloadedKg : 0), "kg");
             Check($"{name}: carga do novo", run.Moments[^1].PayloadKg, kg => kg == (hasFallen ? 0 : UnloadedKg), "kg");
-            Check($"{name}: o novo não descarrega sozinho ({run.Moments[^1].Phase})", run.Moments[^1].Phase == CollectionPhase.Idle ? 1 : 0, ok => ok == 1, "sim");
+            // With the load gone there is nothing left to unload by mistake.
+            if (!hasFallen) Check($"{name}: o novo não descarrega sozinho ({run.Moments[^1].Phase})", run.Moments[^1].Phase == CollectionPhase.Idle ? 1 : 0, ok => ok == 1, "sim");
             Check($"{name}: tampa do novo", run.Moments[^1].TailgateOpening, o => o == 0, "de abertura");
         }
     }

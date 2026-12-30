@@ -2,7 +2,7 @@
 
 Todas as versões do jogo, do protótipo ao lançamento. Este arquivo mostra versões, pontos e progresso. Os detalhes de cada tarefa ficam na spec e nos tickets da versão. Os termos seguem o [glossário](../../GLOSSARY.md).
 
-**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 a T14 e T20 concluídas. Física e Godot aprovados pelo usuário em 29/12/2026. Próximo passo: T15.
+**Situação atual:** pontuação da v0.1 aprovada em 28/12/2026. [Spec](../../.scratch/v0.1/spec.md) escrita. [Tickets](../../.scratch/v0.1/issues/) publicados. T01 a T15 e T20 concluídas. Física e Godot aprovados pelo usuário em 29/12/2026. Próximo passo: T16.
 
 | Versão | Entrega | Situação |
 |---|---|---|
@@ -129,9 +129,9 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
   - [x] (3) Alinhar o caminhão à lixeira, com indicação de posição válida
   - [x] (3) Acionar o braço, esvaziar a lixeira e devolvê-la
   - [x] (2) Compactar e atualizar o peso do caminhão
-- [ ] [**T15 · Descarga na usina**](../../.scratch/v0.1/issues/15-descarga-na-usina.md) · 3 pontos · depende de: T14
-  - [ ] (2) Posicionar o caminhão e descarregar
-  - [ ] (1) Registrar o peso entregue e retomar o turno
+- [x] [**T15 · Descarga na usina**](../../.scratch/v0.1/issues/15-descarga-na-usina.md) · 3 pontos · depende de: T14
+  - [x] (2) Posicionar o caminhão e descarregar
+  - [x] (1) Registrar o peso entregue e retomar o turno
 - [ ] [**T16 · Dinheiro e XP**](../../.scratch/v0.1/issues/16-dinheiro-e-xp.md) · 5 pontos · depende de: T10, T13
   - [ ] (3) Pagamento do serviço, venda de energia e XP, conforme as regras abaixo
   - [ ] (2) Detecção de colisões para o bônus de condução limpa

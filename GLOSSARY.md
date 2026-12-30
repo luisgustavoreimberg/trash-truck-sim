@@ -78,6 +78,10 @@ _Avoid_: Caçamba, baú
 Mecanismo do lado direito do caminhão de lixo que ergue a lixeira e a esvazia no compactador.
 _Avoid_: Garra, elevador
 
+**Tampa traseira** (`Tailgate`):
+Parte de trás do caminhão de lixo, que se ergue para a carga sair na descarga.
+_Avoid_: Porta, portão
+
 **Báscula** (`TipperBed`):
 Compartimento de carga aberto e basculante do caminhão que transporta terra e entulho.
 _Avoid_: Caçamba, carroceria

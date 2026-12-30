@@ -33,3 +33,8 @@
 - As tolerâncias de alinhamento e os tempos do ciclo ainda não foram avaliados pelo usuário dirigindo.
 - Só a chegada à primeira parada é testada dirigindo. Nas outras, o cenário começa com o caminhão já encostado.
 - Com o volante todo virado e a lixeira no limite da frente, um pneu pode atravessar a haste do braço na imagem. Não foi conferido.
+
+## Limitações conhecidas da T15
+
+- As tolerâncias da vaga e a dificuldade de entrar de ré ainda não foram avaliadas pelo usuário dirigindo.
+- A sétima parada fica antes da usina no sentido da volta: depois de descarregar, é preciso voltar ou dar outra volta.

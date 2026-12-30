@@ -120,8 +120,10 @@ public partial class PhysicsScenarios
         foreach (var bin in VillageBins)
             LaunchCollector(StopName(bin), [bin], d => new(Brake: 1, Arm: IsPressed(d, ArmAt)), RefusalEndsAt, PulledOverBy(bin));
 
-        LaunchRespawn("Caminhão trocado com a lixeira cheia no ar", RespawnRaisingAt);
-        LaunchRespawn("Caminhão trocado com a lixeira vazia no ar", RespawnLoweringAt);
+        LaunchRespawn("Caminhão trocado com a lixeira cheia no ar", Pad("AsphaltPad"), PadBin(FirstWasteKg, 2.2f, 0),
+            d => new(Brake: 1, Arm: IsPressed(d, ArmAt)), RespawnRaisingAt, RespawnEndsAt + 2);
+        LaunchRespawn("Caminhão trocado com a lixeira vazia no ar", Pad("AsphaltPad"), PadBin(FirstWasteKg, 2.2f, 0),
+            d => new(Brake: 1, Arm: IsPressed(d, ArmAt)), RespawnLoweringAt, RespawnEndsAt + 2);
 
         Launch("Teclas da coleta", Pad("AsphaltPad"), Replay(new(Driving),
         [
@@ -187,18 +189,17 @@ public partial class PhysicsScenarios
         return _collections[name] = run;
     }
 
-    /// <summary>Another truck takes over in the middle of a collection, as when the player drops the truck somewhere else.</summary>
-    private void LaunchRespawn(string name, float at)
+    /// <summary>Another truck takes over in the middle of the work, as when the player drops the truck somewhere else.</summary>
+    private CollectionRun LaunchRespawn(string name, Transform3D place, Bin bin, Func<TestDrive, TruckCommands> before, float at, float endsAt)
     {
-        Bin[] bins = [PadBin(FirstWasteKg, 2.2f, 0)];
         CollectionRun run = null!;
         var replaced = false;
-        Launch($"{name}: o antigo", Pad("AsphaltPad"), d =>
+        Launch($"{name}: o antigo", place, d =>
         {
             if (!replaced) run.Step(d.Time, d.Truck, 1f / Engine.PhysicsTicksPerSecond);
-            return new(Brake: 1, Arm: IsPressed(d, ArmAt));
+            return before(d);
         }, endsAt: at + 1);
-        Launch(name, Pad("AsphaltPad"), d =>
+        Launch(name, place, d =>
         {
             if (!replaced && d.Time >= at)
             {
@@ -209,12 +210,12 @@ public partial class PhysicsScenarios
             if (replaced) run.Step(d.Time, d.Truck, 1f / Engine.PhysicsTicksPerSecond);
             // Held since before the change: the new truck must not take them as pressed again.
             return new(Brake: 1, Arm: true, Compactor: true);
-        }, endsAt: RespawnEndsAt + 2);
+        }, endsAt: endsAt);
         var first = Drive($"{name}: o antigo").Truck;
-        var shift = new Shift(new Route(bins.Select(b => b.Stop)), first.Spec.PayloadCapacityKg);
-        run = new(new Collector(shift, bins, UnloadingBay), shift, bins);
+        var shift = new Shift(new Route([bin.Stop]), first.Spec.PayloadCapacityKg);
+        run = new(new Collector(shift, [bin], UnloadingBay), shift, [bin]);
         run.Collector.Use(first);
-        _collections[name] = run;
+        return _collections[name] = run;
     }
 
     /// <summary>

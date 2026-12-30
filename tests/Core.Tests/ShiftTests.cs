@@ -267,4 +267,20 @@ public class ShiftTests
 
         Assert.Throws<ArgumentException>(() => shift.RefusalFor(new CollectionStop(wasteKg: 40)));
     }
+
+    [Fact]
+    public void Only_a_shift_under_way_with_something_on_board_has_a_load_to_deliver()
+    {
+        var stop = new CollectionStop(wasteKg: 40);
+        var shift = new Shift(new Route([stop]), capacityKg: 100);
+        Assert.False(shift.HasLoadToDeliver);
+
+        shift.Collect(stop);
+        Assert.True(shift.HasLoadToDeliver);
+
+        shift.End();
+        Assert.False(shift.HasLoadToDeliver);
+        Assert.False(shift.Unload());
+        Assert.Equal(40, shift.PayloadKg);
+    }
 }

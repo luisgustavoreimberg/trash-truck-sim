@@ -25,6 +25,9 @@ public sealed class Shift(Route route, double capacityKg)
         return true;
     }
 
+    /// <summary>Whether an unloading would deliver anything. An empty one is accepted all the same.</summary>
+    public bool HasLoadToDeliver => !IsEnded && PayloadKg > 0;
+
     public bool Unload()
     {
         if (IsEnded) return false;

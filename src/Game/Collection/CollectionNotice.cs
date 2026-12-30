@@ -35,7 +35,7 @@ public partial class CollectionNotice : Label
     private static string DescribeBay(Collector collector)
     {
         if (collector.LastDeliveryKg is { } delivered) return $"Entregue: {delivered:0} kg. Total do turno: {collector.DeliveredKg:0} kg";
-        if (collector.CollectedKg == 0) return "Usina: não há carga do turno para descarregar";
+        if (!collector.HasLoadToDeliver) return collector.CollectedKg == 0 ? "Usina: não há carga do turno para descarregar" : "O turno terminou";
         if (collector.BayProblems.Count == 0) return "Posição válida. Descarregue: G, ou direcional para cima";
         return "Vaga de descarga: " + string.Join(", ", collector.BayProblems.Select(problem => Describe(problem, collector.BayPlacement)));
     }
@@ -43,8 +43,8 @@ public partial class CollectionNotice : Label
     private static string Describe(BayProblem problem, BayPlacement placement) => problem switch
     {
         BayProblem.FacingPlant => "entre de ré, com a traseira para a usina",
-        BayProblem.TooFarBack => $"avance {placement.Ahead:0.0} m",
-        BayProblem.TooFarForward => $"recue {-placement.Ahead:0.0} m",
+        BayProblem.TooFarBehind => $"avance {placement.Ahead:0.0} m",
+        BayProblem.TooFarAhead => $"recue {-placement.Ahead:0.0} m",
         BayProblem.TooFarLeft => $"a vaga está {placement.Side:0.0} m à direita do caminhão",
         BayProblem.TooFarRight => $"a vaga está {-placement.Side:0.0} m à esquerda do caminhão",
         BayProblem.Crooked => $"endireite {placement.AngleDegrees:0}°",

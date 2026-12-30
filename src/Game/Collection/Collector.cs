@@ -65,7 +65,10 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins, Transform3D 
     /// <summary>What the shift has on board, whatever the test load.</summary>
     public double CollectedKg => shift.PayloadKg;
 
-    /// <summary>What the last unloading left at the plant, until the truck goes away from the bay. Null before one.</summary>
+    /// <summary>Whether the shift has something to leave at the plant, wherever the truck is.</summary>
+    public bool HasLoadToDeliver => shift.HasLoadToDeliver;
+
+    /// <summary>What the last unloading left at the plant, until the truck goes away from the bay or collects again. Null before one.</summary>
     public double? LastDeliveryKg { get; private set; }
 
     /// <summary>Everything the shift has left at the plant.</summary>
@@ -109,7 +112,7 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins, Transform3D 
         switch (Phase)
         {
             case CollectionPhase.Idle:
-                if (compactorPressed && IsNearBay && BayProblems.Count == 0 && shift.PayloadKg > 0 && !shift.IsEnded)
+                if (compactorPressed && IsNearBay && BayProblems.Count == 0 && HasLoadToDeliver)
                 {
                     Enter(CollectionPhase.OpeningTailgate);
                     break;
@@ -124,8 +127,17 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins, Transform3D 
                 _truck.Tailgate.Open(Progress(spec.TailgateTime));
                 if (_phaseTime < spec.TailgateTime) break;
                 var load = shift.PayloadKg;
-                if (shift.Unload()) LastDeliveryKg = load;
-                Enter(CollectionPhase.Unloading);
+                if (shift.Unload())
+                {
+                    LastDeliveryKg = load;
+                    Enter(CollectionPhase.Unloading);
+                }
+                else
+                {
+                    // The shift ended meanwhile.
+                    Enter(CollectionPhase.ClosingTailgate);
+                }
+
                 break;
 
             case CollectionPhase.Unloading:
@@ -142,6 +154,7 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins, Transform3D 
                 MoveArm(Progress(spec.ArmLiftTime));
                 if (_phaseTime < spec.ArmLiftTime) break;
                 _hasLooseWaste = shift.Collect(_lifted!.Stop) is null;
+                LastDeliveryKg = null;
                 Enter(CollectionPhase.Emptying);
                 break;
 

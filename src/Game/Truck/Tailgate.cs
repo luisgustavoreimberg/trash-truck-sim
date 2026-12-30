@@ -9,8 +9,8 @@ public partial class Tailgate : Node3D
     private const float OpenAngleDegrees = 75;
     /// <summary>Where the rear is hinged to the closed part of the truck.</summary>
     private static readonly Vector3 Hinge = new(0, 2.5f, 1.74f);
-    /// <summary>How many times each bag falls in a whole unloading, and how far apart the bags start.</summary>
-    private const float Falls = 5;
+    /// <summary>How many times each bag falls in a whole unloading.</summary>
+    private const float Falls = 4;
     /// <summary>Past the ground, which hides the bags from there on.</summary>
     private const float FallEndsAt = -0.8f;
 
@@ -41,9 +41,10 @@ public partial class Tailgate : Node3D
     {
         for (var i = 0; i < _bags.Length; i++)
         {
-            var falls = progress * Falls - (float)i / _bags.Length;
+            // The bags start one after the other, over the time of one more fall.
+            var falls = progress * (Falls + 1) - (float)i / _bags.Length;
             var fall = Mathf.PosMod(falls, 1);
-            _bags[i].Visible = falls >= 0 && falls < Falls - 1;
+            _bags[i].Visible = falls >= 0 && falls < Falls;
             // Pushed out at an even pace, clear of the bumper, and ever faster down.
             _bags[i].Position = new(_starts[i].X, Mathf.Lerp(_starts[i].Y, FallEndsAt, fall * fall), Mathf.Lerp(_starts[i].Z, 3.3f, Mathf.Min(1, fall * 1.6f)));
         }

@@ -8,8 +8,8 @@ public enum BayProblem
 {
     /// <summary>With its front to the plant, not its rear.</summary>
     FacingPlant,
-    TooFarBack,
-    TooFarForward,
+    TooFarBehind,
+    TooFarAhead,
     TooFarLeft,
     TooFarRight,
     Crooked,
@@ -38,8 +38,8 @@ public readonly record struct BayPlacement(float Ahead, float Side, float AngleD
         if (AngleDegrees > 90) return [BayProblem.FacingPlant];
 
         var problems = new List<BayProblem>();
-        if (Ahead > spec.BayTolerance.Y) problems.Add(BayProblem.TooFarBack);
-        if (Ahead < -spec.BayTolerance.Y) problems.Add(BayProblem.TooFarForward);
+        if (Ahead > spec.BayTolerance.Y) problems.Add(BayProblem.TooFarBehind);
+        if (Ahead < -spec.BayTolerance.Y) problems.Add(BayProblem.TooFarAhead);
         if (Side > spec.BayTolerance.X) problems.Add(BayProblem.TooFarLeft);
         if (Side < -spec.BayTolerance.X) problems.Add(BayProblem.TooFarRight);
         if (AngleDegrees > spec.MaxBayAngleDegrees) problems.Add(BayProblem.Crooked);
