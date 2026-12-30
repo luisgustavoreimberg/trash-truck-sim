@@ -4,7 +4,7 @@
 
 **Blocked by:** [01: Preparar o projeto](01-preparar-projeto.md)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Tarefa no roadmap:** T13 · 5 pontos · Subagent Sonnet 5.6
 
@@ -12,11 +12,19 @@
 
 ## Critérios de aceite
 
-- [ ] Desenvolvido por TDD, pela interface pública do turno
-- [ ] As paradas podem ser coletadas em qualquer ordem, uma única vez cada
-- [ ] A próxima parada é a primeira pendente da rota
-- [ ] Uma lixeira que não cabe inteira no compactador é recusada, com o motivo
-- [ ] Um turno aceita várias descargas e soma o peso entregue
-- [ ] O turno pode ser encerrado a qualquer momento, com ou sem pendências e carga
-- [ ] Ações depois do encerramento são recusadas
-- [ ] O núcleo continua sem depender do Godot
+- [x] Desenvolvido por TDD, pela interface pública do turno
+- [x] As paradas podem ser coletadas em qualquer ordem, uma única vez cada
+- [x] A próxima parada é a primeira pendente da rota
+- [x] Uma lixeira que não cabe inteira no compactador é recusada, com o motivo
+- [x] Um turno aceita várias descargas e soma o peso entregue
+- [x] O turno pode ser encerrado a qualquer momento, com ou sem pendências e carga
+- [x] Ações depois do encerramento são recusadas
+- [x] O núcleo continua sem depender do Godot
+
+## Comments
+
+### Como ficou (30/12/2026)
+
+- **Recusas:** `Shift.Collect` devolve o motivo (`CollectionRefusal`) ou nada quando coletou. Uma recusa não muda o turno.
+- **Para a T14:** hoje só se descobre que a lixeira não cabe ao tentar coletar. Para avisar antes de erguer o braço, expor uma consulta sem efeito e usá-la também em `Collect`.
+- **Para a T16:** valor do serviço, colisões e resumo entram por acréscimo.

@@ -9,7 +9,7 @@ public sealed class Shift(Route route, double capacityKg)
 
     public IReadOnlyList<CollectionStop> PendingStops => [.. route.Stops.Where(s => !_collected.Contains(s))];
 
-    public CollectionStop? NextStop => PendingStops.FirstOrDefault();
+    public CollectionStop? NextStop => route.Stops.FirstOrDefault(s => !_collected.Contains(s));
 
     public double PayloadKg { get; private set; }
 

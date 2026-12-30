@@ -22,6 +22,10 @@ public class ShiftTests
         var shift = new Shift(new Route([first, second]), capacityKg: 100);
 
         Assert.Same(first, shift.NextStop);
+
+        shift.Collect(first);
+
+        Assert.Same(second, shift.NextStop);
     }
 
     [Fact]
