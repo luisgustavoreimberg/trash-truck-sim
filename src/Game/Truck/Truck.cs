@@ -6,6 +6,7 @@ namespace TrashTruck.Game;
 
 public partial class Truck : RigidBody3D
 {
+    private readonly PayloadSwing _payloadSwing = new();
     private float _carriedKg;
 
     [Export] public TruckSpec Spec { get; set; } = null!;
@@ -40,6 +41,8 @@ public partial class Truck : RigidBody3D
 
         if (_carriedKg != TargetPayloadKg)
             Carry(Mathf.MoveToward(_carriedKg, TargetPayloadKg, Spec.PayloadChangeRate * (float)delta));
+
+        ApplyTorque(_payloadSwing.Step(this, _carriedKg, (float)delta));
 
         foreach (var wheel in Wheels)
         {

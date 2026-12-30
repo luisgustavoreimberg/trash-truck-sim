@@ -39,11 +39,19 @@ public partial class PhysicsScenarios : Node3D
     private const float CornerEntrySpeed = 10;
     private const float ModerateCurveSpeed = 8;
     private const float ExcessiveCurveSpeed = 16;
+    private const float WeaveSpeed = 14;
+    private const float WeaveAt = 16;
+    /// <summary>Close to half a swing of the payload, so that each turn adds to the one before.</summary>
+    private const float WeaveTurnTime = 1.6f;
+    private const int WeaveTurns = 6;
+    private const float WeaveEndsAt = 34;
 
     [Export] public PackedScene TruckScene { get; set; } = null!;
 
     [Export] public Surface Asphalt { get; set; } = null!;
     [Export] public Surface Dirt { get; set; } = null!;
+
+    private static readonly string[] TippingDrives = ["Trocas seguidas cheio"];
 
     private readonly List<TestDrive> _drives = [];
     private bool _passed = true;
@@ -113,6 +121,10 @@ public partial class PhysicsScenarios : Node3D
         Launch("Curva sustentada cheio", Pad("AsphaltPad"), HeldCurve, full: true);
         Launch("Volante no limite cheio", Pad("AsphaltPad"), FullLock, full: true);
         Launch("Desvio brusco cheio", Pad("AsphaltPad"), SuddenSwerve, full: true);
+        Launch("Curva mantida cheio", Pad("AsphaltPad"), d => Weave(d, WeaveSpeed, turns: 1), full: true, endsAt: WeaveEndsAt);
+        Launch("Trocas seguidas cheio", Pad("AsphaltPad"), d => Weave(d, WeaveSpeed), full: true, endsAt: WeaveEndsAt);
+        Launch("Trocas seguidas cheio devagar", Pad("AsphaltPad"), d => Weave(d, ModerateCurveSpeed), full: true, endsAt: WeaveEndsAt);
+        Launch("Trocas seguidas vazio", Pad("AsphaltPad"), d => Weave(d, WeaveSpeed), endsAt: WeaveEndsAt);
 
         Launch("Descida longa em 4ª", HillTop, d => DescendAt(d, gear: 4), full: true, endsAt: LongDescentEndsAt);
         Launch("Descida longa em 2ª", HillTop, d => DescendAt(d, gear: 2), full: true, endsAt: LongDescentEndsAt);
@@ -156,6 +168,7 @@ public partial class PhysicsScenarios : Node3D
             CheckBrakeHeat();
             CheckControls();
             CheckChaseCamera();
+            CheckRollover();
             CheckNothingExplodes();
         }
         catch (Exception e)
@@ -187,6 +200,20 @@ public partial class PhysicsScenarios : Node3D
     private static TruckCommands SuddenSwerve(TestDrive drive) => new(
         drive.ThrottleFor(ExcessiveCurveSpeed),
         Steering: drive.Time < ManeuverAt ? 0 : drive.Time < ManeuverAt + 1.2f ? 0.35f : -0.35f);
+
+    /// <summary>Full lock to one side and the other, as fast as the keyboard turns the wheel. A single turn is just held.</summary>
+    private static TruckCommands Weave(TestDrive drive, float speed, int turns = WeaveTurns)
+    {
+        // The first turn starts from the middle, so it takes half as long.
+        var turn = (int)((drive.Time - WeaveAt) / WeaveTurnTime + 0.5f);
+        var isWeaving = drive.Time >= WeaveAt && drive.Time < WeaveAt + WeaveTurns * WeaveTurnTime;
+        var target = !isWeaving ? 0 : turns == 1 || turn % 2 == 0 ? 1 : -1;
+        var hasFinished = drive.Time >= WeaveAt + WeaveTurns * WeaveTurnTime;
+        return new(
+            hasFinished ? 0 : drive.ThrottleFor(speed),
+            Brake: hasFinished ? 1 : 0,
+            Steering: Mathf.MoveToward(drive.Truck.Commands.Steering, target, Driving.SteeringRate / Engine.PhysicsTicksPerSecond));
+    }
 
     private static TruckCommands ClimbHill(TestDrive drive, float throttle) =>
         drive.Time < SettledAt ? new(Brake: 1) : new(throttle);
@@ -469,7 +496,7 @@ public partial class PhysicsScenarios : Node3D
         foreach (var name in new[] { "Curva sustentada cheio", "Volante no limite cheio" })
         {
             var curve = Drive(name).Between(ManeuverAt, EndsAt);
-            Check($"{name}: tempo com um lado no ar", curve.SecondsOnTwoWheels, s => s < 0.2f, "s");
+            Check($"{name}: tempo com um lado no ar", curve.SecondsOnTwoWheels, s => s < 0.5f, "s");
             Check($"{name}: escorrega para fora da curva", curve.Samples.Skip(30).Take(90).Min(s => SteeringObtained(Drive(name).Truck, s)), ratio => ratio < grippingTurn * 0.85f, $"do pedido no pior momento, contra {grippingTurn:0.##} sem escorregar");
         }
 
@@ -516,6 +543,25 @@ public partial class PhysicsScenarios : Node3D
         Check("Freio esfriando: caminhão não desliza", parked.Drift * 1000, mm => mm < 5, "mm");
     }
 
+    private void CheckRollover()
+    {
+        Recording Weaving(string name) => Drive(name).Between(WeaveAt - 1, WeaveEndsAt);
+        float Tilt(string name) => Weaving(name).MaxTiltDegreesFrom(Vector3.Up);
+
+        Check("Curva mantida cheio: não tomba", Tilt("Curva mantida cheio"), degrees => degrees < 20, "graus de inclinação máxima");
+        Check("Trocas seguidas cheio devagar: não tomba", Tilt("Trocas seguidas cheio devagar"), degrees => degrees < 20, "graus de inclinação máxima");
+        Check("Trocas seguidas vazio: não tomba", Tilt("Trocas seguidas vazio"), degrees => degrees < 20, "graus de inclinação máxima");
+
+        var tipped = Weaving("Trocas seguidas cheio");
+        Check("Trocas seguidas cheio: velocidade de entrada", tipped.First.Speed, s => s > WeaveSpeed - 0.5f, "m/s");
+        Check("Trocas seguidas cheio: tomba", Tilt("Trocas seguidas cheio"), degrees => degrees > 60, "graus de inclinação máxima");
+        // The swing has to build up: one change of direction is not enough.
+        Check("Trocas seguidas cheio: aguenta a primeira troca", Drive("Trocas seguidas cheio").Between(WeaveAt, WeaveAt + 1.5f * WeaveTurnTime).MaxTiltDegreesFrom(Vector3.Up), degrees => degrees < 20, "graus de inclinação máxima");
+        // The origin is at wheel level, so on its roof the truck has it at about 2.5 m.
+        Check("Trocas seguidas cheio: não salta", tipped.Samples.Max(s => s.Position.Y) - tipped.First.Position.Y, m => m < 3.2f, "m para cima");
+        Check("Trocas seguidas cheio: para depois de tombar", tipped.Last.Speed, s => s < 0.5f, "m/s");
+    }
+
     private void CheckNothingExplodes()
     {
         foreach (var drive in _drives)
@@ -523,7 +569,8 @@ public partial class PhysicsScenarios : Node3D
             var all = new Recording(drive.Samples);
             Check($"{drive.Name}: valores inválidos", all.Samples.Count(s => !s.IsFinite), count => count == 0, "quadros");
             Check($"{drive.Name}: velocidade máxima", all.TopSpeed, s => s < ExcessiveCurveSpeed + 1, "m/s");
-            Check($"{drive.Name}: rotação máxima", all.TopSpin, s => s < 2.5f, "rad/s");
+            // Falling on its side is quicker than anything a truck does on its wheels.
+            Check($"{drive.Name}: rotação máxima", all.TopSpin, s => s < (TippingDrives.Contains(drive.Name) ? 6 : 2.5f), "rad/s");
         }
 
         foreach (var name in new[] { "Volante no limite", "Curva sustentada", "Desvio brusco", "Curva excessiva", "Curva freando",

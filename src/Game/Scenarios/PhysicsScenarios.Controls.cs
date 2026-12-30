@@ -17,15 +17,15 @@ public partial class PhysicsScenarios
     private const float TappedBrakeHotC = 170;
     private const float CameraEndsAt = 22;
 
+    private static DrivingSettings Driving => GD.Load<DrivingSettings>("res://Driving/DrivingSettings.tres");
+
     private readonly List<(float Time, float Behind, float WallGap)> _cameraSamples = [];
     private float _rampCameraClosest = float.MaxValue;
 
     private void LaunchControls()
     {
-        var settings = GD.Load<DrivingSettings>("res://Driving/DrivingSettings.tres");
-
-        Launch("Teclado: descida longa em 4ª", HillTop, DescendByKeyboard(new(settings)), full: true, endsAt: LongDescentEndsAt);
-        Launch("Teclado e controle", Pad("AsphaltPad"), Replay(new(settings), ControlsScript(), until: ControlsTo), endsAt: ControlsTo + 1);
+        Launch("Teclado: descida longa em 4ª", HillTop, DescendByKeyboard(new(Driving)), full: true, endsAt: LongDescentEndsAt);
+        Launch("Teclado e controle", Pad("AsphaltPad"), Replay(new(Driving), ControlsScript(), until: ControlsTo), endsAt: ControlsTo + 1);
 
         // Backed up close to the wall past the end of the straight, then driven away from it.
         var wall = GetNode<Node3D>("TestTrack/Wall");
@@ -200,7 +200,7 @@ public partial class PhysicsScenarios
 
     private void CheckChaseCamera()
     {
-        var openDistance = GD.Load<DrivingSettings>("res://Driving/DrivingSettings.tres").CameraDistance;
+        var openDistance = Driving.CameraDistance;
         var walled = _cameraSamples.Last(s => s.Time < SettledAt);
         var open = _cameraSamples[^1];
         Check("Câmera externa: do lado do caminhão com parede atrás", walled.WallGap, m => m > 0.5f, "m antes do muro");

@@ -20,6 +20,18 @@ public partial class TruckSpec : Resource
     /// <summary>How fast weight comes on and off, in kg/s. All at once would make the truck jump.</summary>
     [Export] public float PayloadChangeRate { get; set; }
 
+    /// <summary>Share of the payload loose enough to swing from side to side.</summary>
+    [Export] public float SwingingPayloadFraction { get; set; }
+
+    /// <summary>In s, for a full swing to one side, the other and back.</summary>
+    [Export] public float PayloadSwingPeriod { get; set; }
+
+    /// <summary>0 swings forever, 1 comes back without swinging.</summary>
+    [Export] public float PayloadSwingDamping { get; set; }
+
+    /// <summary>How far to either side the load can go, in m.</summary>
+    [Export] public float PayloadSwingLimit { get; set; }
+
     [ExportGroup("Suspension")]
     [Export] public float WheelRadius { get; set; }
 
