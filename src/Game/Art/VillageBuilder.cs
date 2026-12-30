@@ -14,7 +14,8 @@ public sealed class VillageBuilder(IReadOnlyList<Road> roads)
     private const float DropFromRoad = 0.08f;
 
     private const float WallPiece = 1;
-    private const float WallGap = 0.4f;
+    /// <summary>From the edge of the road to the wall.</summary>
+    public const float WallGap = 0.4f;
     private const float WallThickness = 0.35f;
     private const float WallHeight = 1.1f;
     private const float WallFooting = 0.6f;

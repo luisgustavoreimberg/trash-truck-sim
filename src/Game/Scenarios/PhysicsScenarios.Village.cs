@@ -20,6 +20,17 @@ public partial class PhysicsScenarios
     /// <summary>With something lower than this above the road, the chase camera would sit above it, away from the truck.</summary>
     private const float ClearHeight = 7;
     private const float TruckWidth = 2.1f;
+    private const string BlockedAvenue = "Avenida contra o bloqueio cheio";
+    private const float BlockedApproach = 40;
+    private const float BlockedEndsAt = 20;
+    /// <summary>Gap between the rays that look for an opening in a barrier, and the widest opening that still counts as closed.</summary>
+    private const float RoadworkStep = 0.25f;
+    private const float MaxRoadworkOpening = 0.5f;
+    /// <summary>The rays start this far before the end of the road, so they must meet the barrier before the end.</summary>
+    private const float RoadworkSightFrom = 4;
+    private const float RoadworkSightLength = 20;
+    /// <summary>How far a collision shape may stick out past the visible mesh around it.</summary>
+    private const float MeshMargin = 0.3f;
 
     private static readonly string[] VillageLaps = ["Vilarejo vazio", "Vilarejo cheio"];
 
@@ -35,6 +46,7 @@ public partial class PhysicsScenarios
             Launch($"Descida do vilarejo em {gear}ª", VillageSpot("Descent"), d => d.Time < SettledAt || IsBelowDescent(d.Truck.GlobalPosition)
                 ? new(Brake: 1)
                 : new(d.ThrottleFor(DescentSpeed), d.BrakeFor(DescentSpeed), ManualGear: gear), full: true, endsAt: VillageDescentEndsAt);
+        Launch(BlockedAvenue, ApproachToBlockedAvenue(), d => d.Time < SettledAt ? new(Brake: 1) : new(Throttle: 1), full: true, endsAt: BlockedEndsAt);
     }
 
     private Transform3D VillageSpot(string name) => GetNode<Marker3D>($"Village/Spots/{name}").GlobalTransform;
@@ -73,6 +85,82 @@ public partial class PhysicsScenarios
             CheckRoadEnds(road);
             CheckRoadSides(road);
         }
+        CheckRoadworkBarriers();
+        CheckBlockedAvenue();
+        CheckVillageShapes();
+    }
+
+    /// <summary>Every unfinished end is closed by a roadwork barrier: no line of sight at eye height gets past it.</summary>
+    private void CheckRoadworkBarriers()
+    {
+        foreach (var road in VillageRoads)
+        foreach (var (kind, position, outward) in road.Ends)
+        {
+            if (kind != RoadEnd.Unfinished) continue;
+            var name = $"Vilarejo: {road.Name}, extremidade em ({position.X:0}, {position.Z:0})";
+            Check($"{name}: maior abertura até o bloqueio", WidestRoadworkOpening(road, position, outward), m => m < MaxRoadworkOpening, "m");
+        }
+    }
+
+    /// <summary>A loaded truck that speeds up for 40 m and meets the barrier must stop before the end of the avenue.</summary>
+    private void CheckBlockedAvenue()
+    {
+        var drive = Drive(BlockedAvenue);
+        var (end, outward) = UnfinishedAvenueEnd();
+        Check($"{BlockedAvenue}: velocidade antes do bloqueio", drive.Between(0, BlockedEndsAt).TopSpeed, s => s >= 5, "m/s");
+        Check($"{BlockedAvenue}: origem nunca passa do fim", drive.Samples.Max(s => (Village.ToLocal(s.Position) - end).Dot(outward)),
+            beyond => beyond < 0, "m");
+    }
+
+    /// <summary>Every collision shape of the village has a visible mesh around it, so no wall can be invisible.</summary>
+    private void CheckVillageShapes()
+    {
+        var shapes = Village.FindChildren("*", "CollisionShape3D", true, false).Cast<CollisionShape3D>().ToArray();
+        var unseen = shapes.Where(shape => !HasVisibleMeshAround(shape)).ToArray();
+        foreach (var shape in unseen) GD.Print($"Sem malha visível: {shape.GetPath()}");
+        Check("Vilarejo: formas de colisão encontradas", shapes.Length, count => count > 0, "formas");
+        Check("Vilarejo: formas de colisão sem malha visível", unseen.Length, count => count == 0, "formas");
+    }
+
+    private static bool HasVisibleMeshAround(CollisionShape3D shape)
+    {
+        var debug = shape.Shape?.GetDebugMesh();
+        if (debug is null) return false;
+        var shapeBox = shape.GlobalTransform * debug.GetAabb();
+        // The mesh belongs to the same body, or is the body's parent (as the trees, whose trunks are only part of them).
+        var body = shape.GetParent();
+        var meshes = body.GetChildren().OfType<MeshInstance3D>().Concat(new Node[] { body, body.GetParent() }.OfType<MeshInstance3D>());
+        return meshes.Any(mesh => mesh.IsVisibleInTree() && mesh.Mesh is { } visible
+            && (mesh.GlobalTransform * visible.GetAabb()).Grow(MeshMargin).Encloses(shapeBox));
+    }
+
+    /// <summary>Widest opening, in m, between the walls on a line at eye height that meets no roadwork barrier.</summary>
+    private float WidestRoadworkOpening(Road road, Vector3 end, Vector3 outward)
+    {
+        var lateral = outward.Cross(Vector3.Up);
+        var half = road.Width / 2 + VillageBuilder.WallGap;
+        var widest = 0f;
+        var open = 0;
+        for (var offset = -half; offset <= half + 0.001f; offset += RoadworkStep)
+        {
+            var from = end - outward * RoadworkSightFrom + lateral * offset + Vector3.Up * EyeHeight;
+            if (HitInVillage(from, outward * RoadworkSightLength) is Node hit && hit.IsInGroup("roadwork_barrier")) open = 0;
+            else widest = Mathf.Max(widest, ++open * RoadworkStep);
+        }
+        return widest;
+    }
+
+    private (Vector3 Position, Vector3 Outward) UnfinishedAvenueEnd()
+    {
+        var (_, position, outward) = GetNode<Road>("Village/Roads/Avenue").Ends.Last();
+        return (position, outward);
+    }
+
+    /// <summary>Starts 40 m short of the avenue's unfinished end, facing it.</summary>
+    private Transform3D ApproachToBlockedAvenue()
+    {
+        var (position, outward) = UnfinishedAvenueEnd();
+        return Village.GlobalTransform * new Transform3D(Basis.LookingAt(outward), position - outward * BlockedApproach);
     }
 
     private void CheckVillageLapPath()

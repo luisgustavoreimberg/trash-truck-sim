@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://Village/Roads.tscn" id="roads"]
+[ext_resource type="PackedScene" path="res://Village/RoadworkBarrier.tscn" id="roadwork_barrier"]
 [ext_resource type="Resource" path="res://Track/Surfaces/Grass.tres" id="grass_surface"]
 [ext_resource type="ArrayMesh" path="res://Village/Models/Terrain.res" id="terrain"]
 [ext_resource type="Shape3D" path="res://Village/Models/TerrainShape.res" id="terrain_shape"]
@@ -25,6 +26,21 @@ size = Vector3(24, 10, 12)
 [node name="Village" type="Node3D"]
 
 [node name="Roads" parent="." instance=ExtResource("roads")]
+
+[node name="RoadworkAvenueNorthLeft" parent="." instance=ExtResource("roadwork_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62.7, 0, 115)
+
+[node name="RoadworkAvenueNorthRight" parent="." instance=ExtResource("roadwork_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -57.3, 0, 115)
+
+[node name="RoadworkAvenueSouthLeft" parent="." instance=ExtResource("roadwork_barrier")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -62.7, 0, -105)
+
+[node name="RoadworkAvenueSouthRight" parent="." instance=ExtResource("roadwork_barrier")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -57.3, 0, -105)
+
+[node name="RoadworkNewStreet" parent="." instance=ExtResource("roadwork_barrier")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -30, 0, -105)
 
 [node name="Terrain" type="StaticBody3D" parent="."]
 metadata/surface = ExtResource("grass_surface")

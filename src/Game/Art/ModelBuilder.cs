@@ -22,6 +22,7 @@ public partial class ModelBuilder : Node
     private static readonly Material Amber = Paint("ff9a1f", 0.3f, glow: 0.5f);
     private static readonly Material Red = Paint("d1261f", 0.3f, glow: 0.35f);
     private static readonly Material Yellow = Paint("f5c02c", 0.5f);
+    private static readonly Material Orange = Paint("ff6a13", 0.4f);
     private static readonly Material Wood = Paint("7a5636", 0.9f);
     private static readonly Material Leaf = Paint("5d9b3f", 0.9f);
     private static readonly Material LightLeaf = Paint("79b34d", 0.9f);
@@ -48,6 +49,7 @@ public partial class ModelBuilder : Node
         Save("Track/Models/TrashBag.res", TrashBag());
         Save("Track/Models/Fence.res", Fence());
         Save("Village/Models/PowerPlant.res", PowerPlant());
+        Save("Village/Models/RoadworkBarrier.res", RoadworkBarrier());
 
         var roads = GD.Load<PackedScene>("res://Village/Roads.tscn").Instantiate();
         var village = new VillageBuilder([.. roads.GetChildren().Cast<Road>()]);
@@ -374,6 +376,26 @@ public partial class ModelBuilder : Node
 
         foreach (var x in new[] { -2.5f, 2.5f }) m.Box(Yellow, new(x, 0.01f, -12.5f), new(0.2f, 0.02f, 9), 0.005f);
         foreach (var z in new[] { -17f, -8f }) m.Box(Yellow, new(0, 0.01f, z), new(5.2f, 0.02f, 0.2f), 0.005f);
+        return m;
+    }
+
+    /// <summary>
+    /// One module of a roadwork barrier, 5.4 m wide, with its origin at the end of the road: the front is -Z, toward the
+    /// traffic, and the back is +Z, past the end. Two modules side by side close an avenue of 10 m.
+    /// </summary>
+    private static LowPolyMesh RoadworkBarrier()
+    {
+        var m = new LowPolyMesh();
+        m.Box(White, new(0, 0.6f, -0.25f), new(5.4f, 1.2f, 0.4f), 0.03f);
+        for (var i = 0; i < 9; i += 2) m.Box(Red, new(-2.4f + i * 0.6f, 0.6f, -0.47f), new(0.6f, 1.2f, 0.04f), 0.01f);
+        foreach (var x in new[] { -1.8f, 0, 1.8f })
+        {
+            m.Lathe(Orange, new(x, 0, -1), [new(0.2f, 0), new(0.12f, 0.5f), new(0.03f, 0.62f), new(0, 0.62f)], 10);
+            m.Lathe(White, new(x, 0, -1), [new(0.163f, 0.25f), new(0.143f, 0.37f)], 10);
+        }
+
+        foreach (var x in new[] { -1.2f, 1.2f }) m.Box(DarkSteel, new(x, 1.35f, -0.15f), new(0.1f, 0.3f, 0.1f), 0.01f);
+        m.Box(Yellow, new(0, 1.95f, -0.15f), new(3, 0.9f, 0.1f), 0.02f);
         return m;
     }
 }
