@@ -22,6 +22,33 @@ _Avoid_: Missão, contrato, linha
 Uma execução concreta de uma linha ou de um serviço avulso, feita pelo jogador ou por um funcionário. Pode incluir várias descargas e pode ser encerrado com paradas pendentes.
 _Avoid_: Viagem, corrida, missão
 
+### Ganhos
+
+**Serviço** (`ServiceTerms`):
+O que se paga por cumprir a rota de um turno: um valor em dinheiro, o XP e o bônus de condução limpa. Cada parada pendente reduz o valor e o XP na mesma proporção.
+_Avoid_: Contrato, salário
+
+**Energia** (`EnergyPay`):
+O que a usina paga pelos resíduos entregues, por peso e tipo de resíduo.
+_Avoid_: Venda de lixo
+
+**Tipo de resíduo** (`WasteType`):
+Classificação dos resíduos de uma parada, como residencial, que define o preço da energia por kg.
+
+**Colisão** (`Collision`):
+Choque do caminhão contra algo sólido, rápido o bastante para contar. Encostar devagar, raspar a lateral de leve e raspar o fundo não são colisões.
+_Avoid_: Batida, acidente
+
+**Condução limpa** (`CleanDriving`):
+Turno com todas as paradas concluídas e nenhuma colisão. Dá um bônus de XP.
+
+**Resumo do turno** (`ShiftSummary`):
+Resultado de um turno encerrado: pagamento do serviço, dedução, energia e XP.
+
+**Ganhos** (`Earnings`):
+Dinheiro e XP acumulados dos turnos encerrados.
+_Avoid_: Caixa da empresa
+
 ### Lugares
 
 **Parada de coleta** (`CollectionStop`):

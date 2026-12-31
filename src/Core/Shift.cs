@@ -1,6 +1,6 @@
 namespace TrashTruck.Core;
 
-public sealed class Shift(Route route, double capacityKg, ServicePay pay)
+public sealed class Shift(Route route, double capacityKg, ServiceTerms terms)
 {
     // Sums of doubles can overshoot an exact fit by a few ulps (0.1 + 0.2 > 0.3).
     private const double RoundingToleranceKg = 1e-9;
@@ -46,14 +46,14 @@ public sealed class Shift(Route route, double capacityKg, ServicePay pay)
         decimal Share(decimal whole, int decimals) =>
             completed == 0 ? 0 : Math.Round(whole * completed / total, decimals, MidpointRounding.AwayFromZero);
 
-        var servicePay = Share(pay.Value, 2);
+        var servicePay = Share(terms.Value, 2);
         var isClean = completed > 0 && completed == total && !HasCollided;
         return new(
             servicePay,
-            pay.Value - servicePay,
+            terms.Value - servicePay,
             Math.Round(_energyPay, 2, MidpointRounding.AwayFromZero),
-            (int)Share(pay.Xp, 0),
-            isClean ? pay.CleanDrivingXp : 0);
+            (int)Share(terms.Xp, 0),
+            isClean ? terms.CleanDrivingXp : 0);
     }
 
     /// <summary>Whether an unloading would deliver anything. An empty one is accepted all the same.</summary>

@@ -284,9 +284,9 @@ public class ShiftTests
         Assert.Equal(40, shift.PayloadKg);
     }
 
-    private static readonly ServicePay Pay = new(Value: 1000, Xp: 100, CleanDrivingXp: 50);
+    private static readonly ServiceTerms Terms = new(Value: 1000, Xp: 100, CleanDrivingXp: 50);
 
     private static CollectionStop Stop(double wasteKg, WasteType? wasteType = null) => new(wasteKg, wasteType ?? WasteType.Residential);
 
-    private static Shift NewShift(Route route, double capacityKg) => new(route, capacityKg, Pay);
+    private static Shift NewShift(Route route, double capacityKg) => new(route, capacityKg, Terms);
 }

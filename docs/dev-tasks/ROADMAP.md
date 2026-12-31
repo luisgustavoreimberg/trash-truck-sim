@@ -132,9 +132,9 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
 - [x] [**T15 · Descarga na usina**](../../.scratch/v0.1/issues/15-descarga-na-usina.md) · 3 pontos · depende de: T14
   - [x] (2) Posicionar o caminhão e descarregar
   - [x] (1) Registrar o peso entregue e retomar o turno
-- [ ] [**T16 · Dinheiro e XP**](../../.scratch/v0.1/issues/16-dinheiro-e-xp.md) · 5 pontos · depende de: T10, T13
-  - [ ] (3) Pagamento do serviço, venda de energia e XP, conforme as regras abaixo
-  - [ ] (2) Detecção de colisões para o bônus de condução limpa
+- [x] [**T16 · Dinheiro e XP**](../../.scratch/v0.1/issues/16-dinheiro-e-xp.md) · 5 pontos · depende de: T10, T13
+  - [x] (3) Pagamento do serviço, venda de energia e XP, conforme as regras abaixo
+  - [x] (2) Detecção de colisões para o bônus de condução limpa
 - [ ] [**T17 · Painel de direção**](../../.scratch/v0.1/issues/17-painel-de-direcao.md) · 3 pontos · depende de: T14
   - [ ] (2) Velocidade, marcha, carga e temperatura dos freios
   - [ ] (1) Próxima parada e paradas pendentes

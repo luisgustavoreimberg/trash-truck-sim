@@ -16,5 +16,6 @@
 - [ ] Pode encerrar de qualquer lugar
 - [ ] Antes de encerrar, é avisado das paradas pendentes e da carga não entregue, e pode cancelar
 - [ ] O resumo mostra pagamento, dedução, energia, XP e bônus
+- [ ] Encerrar o turno credita os ganhos em um único `Earnings`, que acumula dinheiro e XP enquanto o jogo está aberto
 - [ ] Um novo turno começa com o caminhão vazio na posição inicial, mesmo se ele tombou
 - [ ] Tudo funciona com teclado e com controle

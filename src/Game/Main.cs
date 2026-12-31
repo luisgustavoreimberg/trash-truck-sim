@@ -20,7 +20,7 @@ public partial class Main : Node3D
     };
 
     /// <summary>To be tuned with the whole shift playable.</summary>
-    private static readonly ServicePay ProvisionalPay = new(Value: 1000, Xp: 100, CleanDrivingXp: 50);
+    private static readonly ServiceTerms ProvisionalTerms = new(Value: 1000, Xp: 100, CleanDrivingXp: 50);
 
     private Truck? _truck;
     private Shift _shift = null!;
@@ -41,7 +41,7 @@ public partial class Main : Node3D
         // The scene has the bins in the order of the route.
         var bins = GetNode("Village/Bins").GetChildren().Cast<Bin>().ToArray();
         var truck = TruckScene.Instantiate<Truck>();
-        _shift = new Shift(new Route(bins.Select(bin => bin.Stop)), truck.Spec.PayloadCapacityKg, ProvisionalPay);
+        _shift = new Shift(new Route(bins.Select(bin => bin.Stop)), truck.Spec.PayloadCapacityKg, ProvisionalTerms);
         _collector = new Collector(_shift, bins, GetNode<Marker3D>("Village/PowerPlant/UnloadingBay").GlobalTransform);
         DropAt("Village/Spots/Start", truck);
         GD.Print($"Turno iniciado. Paradas pendentes: {_shift.PendingStops.Count}");

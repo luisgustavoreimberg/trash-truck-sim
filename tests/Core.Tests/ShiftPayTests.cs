@@ -2,13 +2,13 @@ namespace TrashTruck.Core.Tests;
 
 public class ShiftPayTests
 {
-    private static readonly ServicePay Pay = new(Value: 1000, Xp: 100, CleanDrivingXp: 50);
+    private static readonly ServiceTerms Terms = new(Value: 1000, Xp: 100, CleanDrivingXp: 50);
 
     private static CollectionStop[] Stops(int count, double wasteKg = 100) =>
         [.. Enumerable.Range(0, count).Select(_ => new CollectionStop(wasteKg, WasteType.Residential))];
 
-    private static Shift NewShift(IEnumerable<CollectionStop> stops, ServicePay? pay = null) =>
-        new(new Route(stops), capacityKg: 10_000, pay ?? Pay);
+    private static Shift NewShift(IEnumerable<CollectionStop> stops, ServiceTerms? terms = null) =>
+        new(new Route(stops), capacityKg: 10_000, terms ?? Terms);
 
     private static ShiftSummary End(Shift shift)
     {
@@ -51,7 +51,7 @@ public class ShiftPayTests
     public void Halves_are_rounded_away_from_zero()
     {
         var stops = Stops(2);
-        var shift = NewShift(stops, new ServicePay(Value: 0.05m, Xp: 5, CleanDrivingXp: 0));
+        var shift = NewShift(stops, new ServiceTerms(Value: 0.05m, Xp: 5, CleanDrivingXp: 0));
         shift.Collect(stops[0]);
 
         var summary = End(shift);
@@ -187,14 +187,6 @@ public class ShiftPayTests
         Assert.Same(summary, shift.Summary);
         Assert.Equal(0, summary.EnergyPay);
         Assert.Equal(500, summary.ServicePay);
-    }
-
-    [Fact]
-    public void A_route_does_not_repeat_a_stop()
-    {
-        var stop = Stops(1)[0];
-
-        Assert.Throws<ArgumentException>(() => new Route([stop, stop]));
     }
 
     [Fact]

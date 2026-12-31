@@ -41,7 +41,7 @@ public partial class Truck : RigidBody3D
     /// <summary>Raised when the truck runs into something hard enough to count.</summary>
     public event Action? Collided;
 
-    /// <summary>Fastest the truck has run into anything, its underside aside, in m/s.</summary>
+    /// <summary>Fastest the truck has run into anything, its underside aside, in m/s. For the scenarios to measure.</summary>
     public float HardestImpact { get; private set; }
 
     /// <summary>In m/s, negative when moving backwards.</summary>

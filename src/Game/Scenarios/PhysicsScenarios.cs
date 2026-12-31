@@ -565,10 +565,14 @@ public partial class PhysicsScenarios : Node3D
         Check("Freio esfriando: caminhão não desliza", parked.Drift * 1000, mm => mm < 5, "mm");
     }
 
+    private string[] TippedDrives => [.. WeaveDurationPercents.Select(WeaveName)
+        .Where(name => Drive(name).Between(WeaveAt - 1, WeaveEndsAt).MaxTiltDegreesFrom(Vector3.Up) > 60)];
+
     private void CheckRollover()
     {
         Recording Weaving(string name) => Drive(name).Between(WeaveAt - 1, WeaveEndsAt);
         float Tilt(string name) => Weaving(name).MaxTiltDegreesFrom(Vector3.Up);
+        var tipped = TippedDrives;
 
         foreach (var name in new[] { "Curva mantida cheio", "Uma troca cheio", "Trocas seguidas cheio devagar", "Trocas seguidas vazio" })
             Check($"{name}: não tomba", Tilt(name), degrees => degrees < 20, "graus de inclinação máxima");
@@ -576,7 +580,6 @@ public partial class PhysicsScenarios : Node3D
         var settled = Drive("Troca de faixa cheio").Between(WeaveAt + 7, WeaveAt + 9);
         Check("Troca de faixa cheio: não continua balançando", settled.MaxTiltDegreesFrom(Vector3.Up), degrees => degrees < 1.5f, "graus de inclinação 4 s depois");
 
-        var tipped = WeaveDurationPercents.Select(WeaveName).Where(name => Tilt(name) > 60).ToArray();
         Check("Trocas seguidas cheio: tomba", tipped.Length, count => count > 0, $"de {WeaveDurationPercents.Length} ritmos");
         foreach (var name in tipped)
         {

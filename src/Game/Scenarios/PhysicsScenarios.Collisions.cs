@@ -22,10 +22,16 @@ public partial class PhysicsScenarios
     private const string Scraping = "Raspada no fundo";
     private const float ScrapingSpeed = 4;
     private const float ScrapingEndsAt = 10;
-    /// <summary>Only the truck that is to scrape it looks for things on this layer, so the others pass through.</summary>
-    private const uint WedgeLayer = 2;
+    private const string Sliding = "Raspada de lado no muro";
+    private const float SlidingSpeed = 8;
+    /// <summary>Between the way of the truck and the wall, in degrees. Little of the speed is towards the wall.</summary>
+    private const float SlidingAngle = 3;
+    private const float SlidingEndsAt = 26;
+    /// <summary>Only the truck meant for each of these obstacles looks for things on its layer, so the others pass through.</summary>
+    private const uint WedgeLayer = 1 << 1;
+    private const uint SlidingWallLayer = 1 << 2;
 
-    private static readonly ServicePay TestPay = new(Value: 1000, Xp: 100, CleanDrivingXp: 50);
+    private static readonly ServiceTerms TestTerms = new(Value: 1000, Xp: 100, CleanDrivingXp: 50);
 
     private static readonly string[] WallHits = ["Muro a velocidade moderada vazio", "Muro a velocidade moderada cheio"];
     private static readonly string[] Leanings = ["Encostada no muro vazio", "Encostada no muro cheio"];
@@ -58,10 +64,11 @@ public partial class PhysicsScenarios
             }
 
         LaunchScraping();
+        LaunchSliding();
 
-        LaunchShiftIntoWall("Batida no turno", replacedAt: null);
-        LaunchShiftIntoWall("Caminhão trocado depois da batida", replacedAt: WallEndsAt - 2);
-        LaunchShiftIntoWall("Caminhão trocado antes da batida", replacedAt: 2);
+        LaunchShiftIntoWall("Colisão no turno", replacedAt: null);
+        LaunchShiftIntoWall("Caminhão trocado depois da colisão", replacedAt: WallEndsAt - 2);
+        LaunchShiftIntoWall("Caminhão trocado antes da colisão", replacedAt: 2);
     }
 
     /// <summary>A wedge rising at 30 degrees between the wheels, taller than the underside: only the body meets it.</summary>
@@ -81,6 +88,20 @@ public partial class PhysicsScenarios
 
         Launch(Scraping, place, d => d.Time < SettledAt ? new(Brake: 1) : new(d.ThrottleFor(ScrapingSpeed)), endsAt: ScrapingEndsAt);
         Drive(Scraping).Truck.CollisionMask |= WedgeLayer;
+    }
+
+    /// <summary>A long wall on the right that closes in on the truck, reaching its side 70 m ahead, once it is up to speed.</summary>
+    private void LaunchSliding()
+    {
+        var place = Pad("AsphaltPad");
+        var size = new Vector3(1, 5, 80);
+        var wall = new StaticBody3D { CollisionLayer = SlidingWallLayer };
+        wall.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = new(size.X / 2, 0, 0) });
+        wall.Transform = place * new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(SlidingAngle)), new(TruckWidth / 2, 0, -70));
+        AddChild(wall);
+
+        Launch(Sliding, place, d => d.Time < SettledAt ? new(Brake: 1) : new(d.ThrottleFor(SlidingSpeed)), endsAt: SlidingEndsAt);
+        Drive(Sliding).Truck.CollisionMask |= SlidingWallLayer;
     }
 
     /// <summary>A truck with the given road, in m, between its bumper and the wall of the test track.</summary>
@@ -114,7 +135,7 @@ public partial class PhysicsScenarios
 
     private void LaunchShiftIntoWall(string name, float? replacedAt)
     {
-        var shift = _shifts[name] = new Shift(new Route([]), CollectingTruck.PayloadCapacityKg, TestPay);
+        var shift = _shifts[name] = new Shift(new Route([]), CollectingTruck.PayloadCapacityKg, TestTerms);
         var collector = new Collector(shift, [], UnloadingBay);
         var first = replacedAt is null ? name : $"{name}: o antigo";
         Launch(first, FacingWall(from: 18.5f), IntoWall, endsAt: WallEndsAt);
@@ -136,13 +157,11 @@ public partial class PhysicsScenarios
 
     private void CheckCollisions()
     {
-        void Hit(string name, bool expected) => Check($"{name}: {(expected ? "é batida" : "não é batida")}",
+        void Hit(string name, bool expected) => Check($"{name}: {(expected ? "é colisão" : "não é colisão")}",
             Drive(name).Truck.HardestImpact, _ => _collidedDrives.Contains(name) == expected, "m/s de aproximação");
 
         foreach (var name in WallHits.Append(BlockedAvenue)) Hit(name, true);
-        foreach (var name in WeaveDurationPercents.Select(WeaveName)
-            .Where(name => Drive(name).Between(0, WeaveEndsAt).MaxTiltDegreesFrom(Vector3.Up) > 60))
-            Hit(name, true);
+        foreach (var name in TippedDrives) Hit(name, true);
 
         var reach = WallFace - FacingWall(from: 0).Origin.Z;
         foreach (var name in Leanings)
@@ -165,13 +184,18 @@ public partial class PhysicsScenarios
         Check($"{Scraping}: sobe na cunha", scrape.Max(s => s.Position.Y) - scrape.First(s => s.Time >= SettledAt).Position.Y, m => m > 0.1f, "m");
         Hit(Scraping, false);
 
-        void Recorded(string name, bool expected) => Check($"{name}: {(expected ? "o turno tem batida" : "o turno não tem batida")}",
-            _shifts[name].HasCollided ? 1 : 0, v => v == (expected ? 1 : 0), "batida");
+        // Zero would be a truck that never touched the wall.
+        Check($"{Sliding}: toca o muro", Drive(Sliding).Truck.HardestImpact, speed => speed > 0.1f, "m/s de aproximação");
+        Check($"{Sliding}: chega rápido", Drive(Sliding).Between(SettledAt, SlidingEndsAt).TopSpeed, speed => speed > SlidingSpeed * 0.9f, "m/s");
+        Hit(Sliding, false);
 
-        Recorded("Batida no turno", true);
-        Recorded("Caminhão trocado depois da batida", true);
-        Recorded("Caminhão trocado antes da batida", false);
+        void Recorded(string name, bool expected) => Check($"{name}: {(expected ? "o turno tem colisão" : "o turno não tem colisão")}",
+            _shifts[name].HasCollided ? 1 : 0, v => v == (expected ? 1 : 0), "colisão");
+
+        Recorded("Colisão no turno", true);
+        Recorded("Caminhão trocado depois da colisão", true);
+        Recorded("Caminhão trocado antes da colisão", false);
         // Otherwise the last one proves nothing.
-        Hit("Caminhão trocado antes da batida: o antigo", true);
+        Hit("Caminhão trocado antes da colisão: o antigo", true);
     }
 }
