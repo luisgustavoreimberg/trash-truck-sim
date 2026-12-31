@@ -30,6 +30,7 @@ public partial class Main : Node3D
     private ChaseCamera _chaseCamera = null!;
     private Label _readout = null!;
     private CollectionNotice _notice = null!;
+    private Dashboard _dashboard = null!;
 
     public override void _Ready()
     {
@@ -37,6 +38,7 @@ public partial class Main : Node3D
         _readout = GetNode<Label>("Readout");
 
         _notice = GetNode<CollectionNotice>("CollectionNotice");
+        _dashboard = GetNode<Dashboard>("Dashboard");
 
         // The scene has the bins in the order of the route.
         var bins = GetNode("Village/Bins").GetChildren().Cast<Bin>().ToArray();
@@ -86,26 +88,22 @@ public partial class Main : Node3D
     {
         _notice.Show(_collector);
         var truck = _truck!;
+        _dashboard.ShowTruck(truck);
+        _dashboard.ShowShift(_collector, truck);
         var wheels = truck.Wheels.Select(w =>
             $"{WheelLabels[w.Name]}: {w.Compression * 100:0.0} cm, {w.LoadNewtons / 1000:0.0} kN, "
             + $"{KmPerHour(w.AngularVelocity * truck.Spec.WheelRadius)} km/h, {GroundLabel(w)}");
-        var hottest = truck.Wheels.Select(w => w.Brake).MaxBy(b => b.TemperatureC)!;
         _readout.Text = "Teclado: W/S aceleram e freiam, A/D viram (ou setas), R ré, M manual, Q/E marchas, V câmera, botão direito do mouse olha em volta\n"
             + "Controle: RT acelera, LT freia, analógico esquerdo vira, B ré, X manual, LB/RB marchas, Y câmera, analógico direito olha em volta\n"
             + "Coleta: F ou botão A aciona o braço, G ou direcional para cima aciona o compactador e, de ré na vaga da usina, descarrega\n"
             + "C carga de teste: cheio, vazio ou a do turno   H esconde este painel   Soltar o caminhão: 1 plano  2 curva  3 rampa  4 terra  5 descida longa  6 pátio  7 vilarejo  8 descida do vilarejo\n\n"
-            + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h   Marcha: {GearLabel(truck.Powertrain.Gear)}   "
-            + $"Câmbio: {(truck.Commands.ManualGear is null ? "automático" : "manual")}   Motor: {truck.Powertrain.EngineRpm:0} rpm   "
-            + $"Peso: {truck.Mass:0} kg   Carga do turno: {_shift.PayloadKg:0} kg   Entregue: {_shift.DeliveredKg:0} kg\n"
-            + $"Condução limpa: {(_shift.HasCollided ? "não, houve colisão" : "sim")}\n"
-            + $"Freio mais quente: {hottest.TemperatureC:0} °C, com {hottest.Strength(truck.Spec) * 100:0}% da força\n\n"
+            + $"Motor: {truck.Powertrain.EngineRpm:0} rpm   Peso: {truck.Mass:0} kg   Entregue: {_shift.DeliveredKg:0} kg\n"
+            + $"Condução limpa: {(_shift.HasCollided ? "não, houve colisão" : "sim")}\n\n"
             + "Compressão, força no piso, velocidade da banda e piso por roda\n" + string.Join("\n", wheels);
     }
 
     // Whole number, so a parked truck does not read as "-0".
     private static int KmPerHour(float metersPerSecond) => Mathf.RoundToInt(metersPerSecond * 3.6f);
-
-    private static string GearLabel(int gear) => gear switch { < 0 => "ré", 0 => "neutro", _ => $"{gear}ª" };
 
     private static string GroundLabel(Wheel wheel) =>
         !wheel.IsColliding() ? "no ar" : wheel.Surface?.DisplayName ?? "piso sem tipo";

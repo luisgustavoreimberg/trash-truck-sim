@@ -14,6 +14,9 @@ public partial class Bin : MeshInstance3D
 
     [Export] public float WasteKg { get; set; }
 
+    /// <summary>How the player knows the stop.</summary>
+    [Export] public string DisplayName { get; set; } = "";
+
     /// <summary>Always the same one, as the shift tells stops apart by identity.</summary>
     public CollectionStop Stop => _stop ??= new CollectionStop(WasteKg, WasteType.Residential);
 

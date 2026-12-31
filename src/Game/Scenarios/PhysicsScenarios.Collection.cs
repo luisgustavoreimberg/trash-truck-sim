@@ -39,10 +39,11 @@ public partial class PhysicsScenarios
 
     private sealed record CollectionMoment(
         float Time, CollectionPhase Phase, float PayloadKg, float Mass, Transform3D[] Bins, float BladeTravel, float TailgateOpening,
-        IReadOnlyList<PlacementProblem> Problems, string Notice);
+        IReadOnlyList<PlacementProblem> Problems, string Notice,
+        string Dashboard, double LoadFraction);
 
     /// <summary>A truck collecting its own bins, with every moment on record.</summary>
-    private sealed class CollectionRun(Collector collector, Shift shift, Bin[] bins)
+    private sealed class CollectionRun(Collector collector, Shift shift, Bin[] bins, Dashboard dashboard)
     {
         public Collector Collector => collector;
         public Shift Shift => shift;
@@ -54,8 +55,11 @@ public partial class PhysicsScenarios
         public void Step(float time, Truck truck, float delta)
         {
             collector.Step(delta);
+            dashboard.ShowTruck(truck);
+            dashboard.ShowShift(collector, truck);
             Moments.Add(new(time, collector.Phase, truck.PayloadKg, truck.Mass, [.. bins.Select(b => b.GlobalTransform)],
-                truck.Compactor.BladeTravel, truck.Tailgate.Opening, collector.PlacementProblems, CollectionNotice.Describe(collector)));
+                truck.Compactor.BladeTravel, truck.Tailgate.Opening, collector.PlacementProblems, CollectionNotice.Describe(collector),
+                dashboard.Text, dashboard.LoadFraction));
         }
     }
 
@@ -72,6 +76,7 @@ public partial class PhysicsScenarios
     ];
 
     private readonly Dictionary<string, CollectionRun> _collections = [];
+    private int _testBins;
 
     private Bin[] VillageBins => [.. GetNode("Village/Bins").GetChildren().Cast<Bin>()];
 
@@ -85,6 +90,7 @@ public partial class PhysicsScenarios
 
         LaunchCollector(TurnedToBin, [PadBin(FirstWasteKg, -0.5f, 10, 15)], _ => new(Brake: 1), RefusalEndsAt);
         LaunchDriveUp();
+        LaunchCollector(BehindBin, [PadBin(FirstWasteKg, 0.5f, -12)], _ => new(Brake: 1), RefusalEndsAt);
 
         CollectionRun loaded = null!;
         loaded = LaunchCollector(TestLoad, [PadBin(FirstWasteKg, 2.2f, 0)], d =>
@@ -168,6 +174,7 @@ public partial class PhysicsScenarios
         var arm = truckPlace.TranslatedLocal(Vector3.Forward * ArmAhead);
         var bin = GD.Load<PackedScene>("res://Collection/Bin.tscn").Instantiate<Bin>();
         bin.WasteKg = wasteKg;
+        bin.DisplayName = $"Teste {++_testBins}";
         bin.Transform = arm * new Transform3D(new Basis(Vector3.Up, Mathf.Pi / 2 + Mathf.DegToRad(angle)), new(side, 0, -ahead));
         AddChild(bin);
         return bin;
@@ -184,7 +191,7 @@ public partial class PhysicsScenarios
         }, endsAt: endsAt);
         var truck = Drive(name).Truck;
         var shift = new Shift(new Route(bins.Select(b => b.Stop)), truck.Spec.PayloadCapacityKg, TestTerms);
-        run = new(new Collector(shift, bins, UnloadingBay), shift, bins);
+        run = new(new Collector(shift, bins, UnloadingBay), shift, bins, _dashboard);
         run.Collector.Use(truck);
         return _collections[name] = run;
     }
@@ -213,7 +220,7 @@ public partial class PhysicsScenarios
         }, endsAt: endsAt);
         var first = Drive($"{name}: o antigo").Truck;
         var shift = new Shift(new Route([bin.Stop]), first.Spec.PayloadCapacityKg, TestTerms);
-        run = new(new Collector(shift, [bin], UnloadingBay), shift, [bin]);
+        run = new(new Collector(shift, [bin], UnloadingBay), shift, [bin], _dashboard);
         run.Collector.Use(first);
         return _collections[name] = run;
     }

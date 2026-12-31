@@ -147,6 +147,7 @@ public partial class PhysicsScenarios : Node3D
             : d.Time < 17 ? new(Throttle: d.Truck.ForwardSpeed > -2 ? 0.5f : 0, Brake: d.Truck.ForwardSpeed > 0.5f ? 0.5f : 0, Reverse: true)
             : new(Throttle: 0.5f, Brake: d.Truck.ForwardSpeed < -0.5f ? 0.5f : 0));
 
+        AddDashboard();
         LaunchControls();
         LaunchVillage();
         LaunchCollection();
@@ -160,6 +161,7 @@ public partial class PhysicsScenarios : Node3D
         try
         {
             foreach (var drive in _drives) drive.Advance((float)delta);
+            WatchDashboard();
             if (_drives.Any(d => !d.HasEnded)) return;
 
             CheckGround();
@@ -181,6 +183,7 @@ public partial class PhysicsScenarios : Node3D
             CheckCollection();
             CheckCollisions();
             CheckUnloading();
+            CheckDashboard();
             CheckApprovedHandling();
             CheckNothingExplodes();
         }

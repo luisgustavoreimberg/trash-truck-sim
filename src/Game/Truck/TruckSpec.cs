@@ -96,6 +96,9 @@ public partial class TruckSpec : Resource
     /// <summary>Time for a brake to lose about two thirds of its heat, in s.</summary>
     [Export] public float BrakeCoolingTime { get; set; }
 
+    /// <summary>Temperature at which the driver is warned, before any force is lost.</summary>
+    [Export] public float BrakeWarningC { get; set; }
+
     /// <summary>Temperature at which the brake starts to lose force.</summary>
     [Export] public float BrakeFadeStartC { get; set; }
 

@@ -54,6 +54,13 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins, Transform3D 
     public CollectionStop? NextStopThatDoesNotFit =>
         shift.NextStop is { } next && shift.RefusalFor(next) == CollectionRefusal.DoesNotFit ? next : null;
 
+    /// <summary>The bin of the next stop of the route, or null with none pending.</summary>
+    public Bin? NextBin => shift.NextStop is { } next ? bins.First(bin => bin.Stop == next) : null;
+
+    public int PendingCount => shift.PendingStops.Count;
+
+    public int StopCount => bins.Count;
+
     /// <summary>Whether the truck is close to the unloading bay of the plant.</summary>
     public bool IsNearBay { get; private set; }
 

@@ -34,6 +34,7 @@ FrontBrakeTorque = 6750.0
 RearBrakeTorque = 2250.0
 BrakeHeatCapacity = 2000.0
 BrakeCoolingTime = 45.0
+BrakeWarningC = 170.0
 BrakeFadeStartC = 200.0
 BrakeFadeEndC = 300.0
 FadedBrakeFraction = 0.4

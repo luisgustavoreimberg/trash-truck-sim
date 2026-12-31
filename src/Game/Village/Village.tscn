@@ -806,27 +806,34 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 97, 24, 90)
 [node name="AvenuePlant" parent="Bins" instance=ExtResource("bin")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -55.3, 0, 30)
 WasteKg = 350.0
+DisplayName = "Avenida, junto à usina"
 
 [node name="AvenueNorth" parent="Bins" instance=ExtResource("bin")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -55.3, 0, -35)
 WasteKg = 450.0
+DisplayName = "Avenida, trecho norte"
 
 [node name="NarrowStreetWest" parent="Bins" instance=ExtResource("bin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 0, -67.8)
 WasteKg = 300.0
+DisplayName = "Rua estreita, lado oeste"
 
 [node name="NarrowStreetEast" parent="Bins" instance=ExtResource("bin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -67.8)
 WasteKg = 400.0
+DisplayName = "Rua estreita, lado leste"
 
 [node name="ClimbTop" parent="Bins" instance=ExtResource("bin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 91, 12, -67.3)
 WasteKg = 500.0
+DisplayName = "Alto da subida"
 
 [node name="DescentTop" parent="Bins" instance=ExtResource("bin")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 96, 24, 87.3)
 WasteKg = 400.0
+DisplayName = "Alto da descida"
 
 [node name="AvenueSouth" parent="Bins" instance=ExtResource("bin")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -55.3, 0, 73)
 WasteKg = 350.0
+DisplayName = "Avenida, trecho sul"
