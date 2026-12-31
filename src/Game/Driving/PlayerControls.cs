@@ -9,6 +9,7 @@ namespace TrashTruck.Game;
 /// </summary>
 public sealed class PlayerControls(DrivingSettings settings)
 {
+    /// <summary>Every button that works the truck.</summary>
     private static readonly string[] Buttons = ["toggle_reverse", "toggle_manual", "gear_up", "gear_down", "arm", "compactor"];
 
     // How far the keys have pressed each control. The controller is analog already and needs none of this.

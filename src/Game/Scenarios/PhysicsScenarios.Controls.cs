@@ -168,13 +168,15 @@ public partial class PhysicsScenarios
 
     private static InputEventJoypadMotion Axis(JoyAxis axis, float value) => new() { Axis = axis, AxisValue = value };
 
+    private static InputEventJoypadButton ButtonEvent(JoyButton button, bool pressed) => new() { ButtonIndex = button, Pressed = pressed };
+
     private static IEnumerable<(float At, InputEvent Event)> Tap(float at, Key key) =>
         [(at, KeyEvent(key, true)), (at + 0.1f, KeyEvent(key, false))];
 
     private static IEnumerable<(float At, InputEvent Event)> Tap(float at, JoyButton button) =>
     [
-        (at, new InputEventJoypadButton { ButtonIndex = button, Pressed = true }),
-        (at + 0.1f, new InputEventJoypadButton { ButtonIndex = button, Pressed = false }),
+        (at, ButtonEvent(button, true)),
+        (at + 0.1f, ButtonEvent(button, false)),
     ];
 
     private void CheckControls()

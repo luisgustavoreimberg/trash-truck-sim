@@ -63,10 +63,15 @@ public partial class ShiftMenu : Control
     public void ShowSummary(Shift shift, Earnings earnings, Action startAnother)
     {
         var summary = shift.Summary!;
-        var bonus = summary.CleanDrivingXp > 0 ? $"{summary.CleanDrivingXp} XP"
-            : shift.HasCollided ? "perdido, houve colisão" : "perdido, houve paradas pendentes";
+        var bonus = (shift.HasCollided, shift.PendingStops.Count > 0) switch
+        {
+            (true, true) => "perdido, houve colisão e paradas pendentes",
+            (true, false) => "perdido, houve colisão",
+            (false, true) => "perdido, houve paradas pendentes",
+            _ => $"{summary.CleanDrivingXp} XP",
+        };
         Open("Resumo do turno", () => $"Pagamento do serviço: {Money(summary.ServicePay)}\n"
-            + $"Dedução por paradas pendentes: {Money(summary.Deduction)}\n"
+            + $"Dedução por paradas pendentes, já descontada: {Money(summary.Deduction)}\n"
             + $"Energia: {Money(summary.EnergyPay)} por {shift.DeliveredKg:0} kg entregues\n"
             + $"Total do turno: {Money(summary.Money)}\n\n"
             + $"XP do serviço: {summary.ServiceXp} XP\n"

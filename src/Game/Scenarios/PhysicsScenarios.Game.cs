@@ -85,26 +85,27 @@ public partial class PhysicsScenarios
 
         // The worst that can be left behind: the test load on, a bin in the air and the truck on its side.
         foreach (var wait in Tap(Key.C)) yield return wait;
+        Affirm("C põe a carga de teste", _main.Truck.PayloadKg == CollectingTruck.PayloadCapacityKg);
         MoveTruckTo(PulledOverBy(VillageBins[1]));
         yield return 1.5f;
         foreach (var wait in Tap(Key.F)) yield return wait;
-        yield return CollectingTruck.ArmLiftTime * 0.7f;
+        yield return CollectingTruck.ArmLiftTime * 0.62f;
         var lifted = GameBins[1];
         Affirm("lixeira no ar", lifted.GlobalPosition.DistanceTo(lifted.Place.Origin) > 0.3f);
         foreach (var wait in Tap(Key.Escape)) yield return wait;
         Affirm("avisa da carga do turno, não da de teste", _menu.Text, "Paradas pendentes: 6 de 7", "Carga não entregue: 350 kg");
         var place = _main.Truck.GlobalTransform;
-        _main.Truck.GlobalTransform = new(place.Basis * new Basis(Vector3.Back, Mathf.Pi / 2), place.Origin + Vector3.Up * 2);
-        yield return CollectingTruck.ArmLiftTime * 0.1f;
+        _main.Truck.GlobalTransform = new(place.Basis * new Basis(Vector3.Back, Mathf.Pi / 2), place.Origin + Vector3.Up * 1.3f);
+        yield return 0.5f;
+        Affirm("tombar conta como colisão", _main.Shift.HasCollided);
 
         foreach (var wait in Tap(Key.Right)) yield return wait;
         foreach (var wait in Tap(Key.Enter)) yield return wait;
-        var ended = lifted.GlobalPosition.DistanceTo(lifted.Place.Origin);
-        Affirm("ainda há uma lixeira fora do lugar ao encerrar", ended > 0.1f);
+        Affirm("ainda há uma lixeira fora do lugar ao encerrar", lifted.GlobalPosition.DistanceTo(lifted.Place.Origin) > 0.1f);
         yield return 1;
-        Affirm("o caminhão está tombado e bateu", _main.Truck.GlobalBasis.Y.Y < 0.5f && _main.Truck.HardestImpact > CollectingTruck.CollisionSpeed);
+        Affirm("o caminhão está tombado", _main.Truck.GlobalBasis.Y.Y < 0.5f);
         Affirm("resumo de um turno interrompido", _menu.Text, "Resumo do turno", "Pagamento do serviço: R$ 142,86",
-            "Dedução por paradas pendentes: R$ 857,14", "Energia: R$ 0,00", "Total do turno: R$ 142,86", "XP do serviço: 14 XP", "perdido",
+            "Dedução por paradas pendentes, já descontada: R$ 857,14", "Energia: R$ 0,00", "Total do turno: R$ 142,86", "XP do serviço: 14 XP", "perdido, houve colisão e paradas pendentes",
             "Ganhos acumulados: R$ 142,86 e 14 XP");
         foreach (var wait in Tap(Key.Escape)) yield return wait;
         Affirm("Esc não fecha o resumo", _menu.Text, "Resumo do turno");
@@ -168,6 +169,20 @@ public partial class PhysicsScenarios
         foreach (var wait in Tap(JoyButton.A)) yield return wait;
         yield return 1.5f;
         CheckNewShift("outro turno, com o caminhão anterior no ponto de partida", shift);
+
+        // Collecting is not what is on trial here.
+        foreach (var stop in _main.Shift.PendingStops)
+        {
+            _main.Shift.Collect(stop);
+            _main.Shift.Unload();
+        }
+
+        foreach (var wait in Tap(JoyButton.Start)) yield return wait;
+        Affirm("sem nada a perder, o aviso diz isso", _menu.Text, "Todas as paradas concluídas", "Nenhuma carga");
+        foreach (var button in new[] { JoyButton.DpadRight, JoyButton.A })
+            foreach (var wait in Tap(button)) yield return wait;
+        Affirm("turno completo e limpo", _menu.Text, "Pagamento do serviço: R$ 1.000,00", "Energia: R$ 550,00 por 2750 kg",
+            "Bônus de condução limpa: 50 XP", "Ganhos acumulados: R$ 1.905,72 e 178 XP");
         Press(Axis(JoyAxis.TriggerLeft, 0));
     }
 
@@ -217,6 +232,4 @@ public partial class PhysicsScenarios
         Press(up);
         yield return 0.1f;
     }
-
-    private static InputEventJoypadButton ButtonEvent(JoyButton button, bool pressed) => new() { ButtonIndex = button, Pressed = pressed };
 }
