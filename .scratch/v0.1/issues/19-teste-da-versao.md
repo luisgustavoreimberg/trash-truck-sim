@@ -36,5 +36,5 @@
 
 ## Limitações conhecidas da T15
 
-- As tolerâncias da vaga e a dificuldade de entrar de ré ainda não foram avaliadas pelo usuário dirigindo.
+- A manobra de ré até a vaga foi aprovada pelo usuário dirigindo, em 30/12/2026.
 - A sétima parada fica antes da usina no sentido da volta: depois de descarregar, é preciso voltar ou dar outra volta.
