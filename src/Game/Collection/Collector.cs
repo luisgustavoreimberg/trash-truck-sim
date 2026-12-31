@@ -61,6 +61,9 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins, Transform3D 
 
     public int StopCount => bins.Count;
 
+    /// <summary>In the order of the route.</summary>
+    public IEnumerable<string> StopNames => bins.Select(bin => bin.DisplayName);
+
     /// <summary>Whether the truck is close to the unloading bay of the plant.</summary>
     public bool IsNearBay { get; private set; }
 

@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://Driving/DrivingSettings.tres" id="driving_settings"]
 [ext_resource type="Script" path="res://Collection/CollectionNotice.cs" id="collection_notice"]
 [ext_resource type="PackedScene" path="res://Driving/Dashboard.tscn" id="dashboard"]
+[ext_resource type="PackedScene" path="res://Shifts/ShiftMenu.tscn" id="shift_menu"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
 sky_top_color = Color(0.25, 0.5, 0.8, 1)
@@ -91,3 +92,5 @@ theme_override_constants/outline_size = 8
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 horizontal_alignment = 1
 script = ExtResource("collection_notice")
+
+[node name="ShiftMenu" parent="." instance=ExtResource("shift_menu")]

@@ -39,10 +39,7 @@ public partial class PhysicsScenarios
             : throw new ArgumentException($"Unexpected dashboard text: {text}", nameof(text));
     }
 
-    /// <summary>The whole game, in a world of its own, to see that it feeds its dashboard.</summary>
-    private SubViewport? _game;
     private DashboardLines? _gameLines;
-    private float _gameTime;
 
     private readonly Dictionary<string, List<DashboardMoment>> _watched = WatchedDrives.ToDictionary(name => name, _ => new List<DashboardMoment>());
 
@@ -50,21 +47,11 @@ public partial class PhysicsScenarios
     {
         _dashboard = GD.Load<PackedScene>("res://Driving/Dashboard.tscn").Instantiate<Dashboard>();
         AddChild(_dashboard);
-
-        _game = new SubViewport { OwnWorld3D = true };
-        _game.AddChild(GD.Load<PackedScene>("res://Main.tscn").Instantiate());
-        AddChild(_game);
     }
 
     private void WatchDashboard()
     {
-        _gameTime += 1f / Engine.PhysicsTicksPerSecond;
-        if (_game is not null && _gameTime > 1)
-        {
-            _gameLines = DashboardLines.Of(_game.GetNode<Dashboard>("Main/Dashboard").Text);
-            _game.QueueFree();
-            _game = null;
-        }
+        if (_gameLines is null && _gameTime > 1) _gameLines = DashboardLines.Of(_game.GetNode<Dashboard>("Main/Dashboard").Text);
 
         foreach (var (name, moments) in _watched)
         {
