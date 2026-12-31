@@ -92,7 +92,7 @@ public partial class Main : Node3D
         _dashboard.ShowShift(_collector, truck);
         var wheels = truck.Wheels.Select(w =>
             $"{WheelLabels[w.Name]}: {w.Compression * 100:0.0} cm, {w.LoadNewtons / 1000:0.0} kN, "
-            + $"{KmPerHour(w.AngularVelocity * truck.Spec.WheelRadius)} km/h, {GroundLabel(w)}");
+            + $"{Dashboard.KmPerHour(w.AngularVelocity * truck.Spec.WheelRadius)} km/h, {GroundLabel(w)}");
         _readout.Text = "Teclado: W/S aceleram e freiam, A/D viram (ou setas), R ré, M manual, Q/E marchas, V câmera, botão direito do mouse olha em volta\n"
             + "Controle: RT acelera, LT freia, analógico esquerdo vira, B ré, X manual, LB/RB marchas, Y câmera, analógico direito olha em volta\n"
             + "Coleta: F ou botão A aciona o braço, G ou direcional para cima aciona o compactador e, de ré na vaga da usina, descarrega\n"
@@ -101,9 +101,6 @@ public partial class Main : Node3D
             + $"Condução limpa: {(_shift.HasCollided ? "não, houve colisão" : "sim")}\n\n"
             + "Compressão, força no piso, velocidade da banda e piso por roda\n" + string.Join("\n", wheels);
     }
-
-    // Whole number, so a parked truck does not read as "-0".
-    private static int KmPerHour(float metersPerSecond) => Mathf.RoundToInt(metersPerSecond * 3.6f);
 
     private static string GroundLabel(Wheel wheel) =>
         !wheel.IsColliding() ? "no ar" : wheel.Surface?.DisplayName ?? "piso sem tipo";

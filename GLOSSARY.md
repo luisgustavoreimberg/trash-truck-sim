@@ -105,6 +105,9 @@ _Avoid_: Caçamba, baú
 Mecanismo do lado direito do caminhão de lixo que ergue a lixeira e a esvazia no compactador.
 _Avoid_: Garra, elevador
 
+**Painel de direção** (`Dashboard`):
+O que o motorista acompanha na tela enquanto dirige: o caminhão, a carga, os freios e a próxima parada.
+
 **Tampa traseira** (`Tailgate`):
 Parte de trás do caminhão de lixo, que se ergue para a carga sair na descarga.
 _Avoid_: Porta, portão

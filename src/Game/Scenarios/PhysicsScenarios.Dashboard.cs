@@ -9,25 +9,40 @@ namespace TrashTruck.Game;
 public partial class PhysicsScenarios
 {
     private const string BehindBin = "Parada atrás do caminhão";
+    private const string Reversing = "Ré";
+    private const string GearboxSwitch = "Troca de câmbio";
     private const string LongDescent = "Descida longa em 4ª";
     private const string VillageDescent = "Descida do vilarejo em 4ª";
     private const string HotAlert = "(!) FREIOS QUENTES";
     private const string FadingAlert = "(!) FREIOS PERDENDO FORÇA";
 
     private static readonly string[] OrdinaryDrives = ["Vilarejo vazio", "Vilarejo cheio", "Anda e para cheio"];
-    private static readonly string[] WatchedDrives = ["Ré", "Troca de câmbio", LongDescent, VillageDescent, .. OrdinaryDrives];
+    private static readonly string[] WatchedDrives = [Reversing, GearboxSwitch, LongDescent, VillageDescent, .. OrdinaryDrives];
 
-    /// <summary>One for all, as every truck reads it right after writing it.</summary>
+    /// <summary>One for all: each moment is read right after it is shown.</summary>
     private Dashboard _dashboard = null!;
 
     private readonly record struct DashboardMoment(
-        float Time, float ForwardSpeed, int Gear, bool IsManual, float HottestC, float Strength, string[] Lines)
+        float Time, float ForwardSpeed, int Gear, bool IsManual, float HottestC, float Strength, DashboardLines Lines)
     {
-        public string Speed => Lines.ElementAtOrDefault(0) ?? "";
-        public string Gearbox => Lines.ElementAtOrDefault(1) ?? "";
-        public string Brakes => Lines.ElementAtOrDefault(3) ?? "";
-        public string Alert => Lines.ElementAtOrDefault(4) ?? "";
+        public string Speed => Lines.Speed;
+        public string Gearbox => Lines.Gearbox;
+        public string Brakes => Lines.Brakes;
+        public string Alert => Lines.Alert;
     }
+
+    private sealed record DashboardLines(
+        string Speed, string Gearbox, string Load, string Brakes, string Alert, string Stop, string Where, string Pending)
+    {
+        public static DashboardLines Of(string text) => text.Split('\n') is [var speed, var gearbox, var load, var brakes, var alert, var stop, var where, var pending]
+            ? new(speed, gearbox, load, brakes, alert, stop, where, pending)
+            : throw new ArgumentException($"Unexpected dashboard text: {text}", nameof(text));
+    }
+
+    /// <summary>The whole game, in a world of its own, to see that it feeds its dashboard.</summary>
+    private SubViewport? _game;
+    private DashboardLines? _gameLines;
+    private float _gameTime;
 
     private readonly Dictionary<string, List<DashboardMoment>> _watched = WatchedDrives.ToDictionary(name => name, _ => new List<DashboardMoment>());
 
@@ -35,10 +50,22 @@ public partial class PhysicsScenarios
     {
         _dashboard = GD.Load<PackedScene>("res://Driving/Dashboard.tscn").Instantiate<Dashboard>();
         AddChild(_dashboard);
+
+        _game = new SubViewport { OwnWorld3D = true };
+        _game.AddChild(GD.Load<PackedScene>("res://Main.tscn").Instantiate());
+        AddChild(_game);
     }
 
     private void WatchDashboard()
     {
+        _gameTime += 1f / Engine.PhysicsTicksPerSecond;
+        if (_game is not null && _gameTime > 1)
+        {
+            _gameLines = DashboardLines.Of(_game.GetNode<Dashboard>("Main/Dashboard").Text);
+            _game.QueueFree();
+            _game = null;
+        }
+
         foreach (var (name, moments) in _watched)
         {
             var drive = Drive(name);
@@ -47,7 +74,7 @@ public partial class PhysicsScenarios
             _dashboard.ShowTruck(truck);
             var brake = truck.Wheels.Select(w => w.Brake).MaxBy(b => b.TemperatureC)!;
             moments.Add(new(drive.Time, truck.ForwardSpeed, truck.Powertrain.Gear, truck.Commands.ManualGear is not null,
-                brake.TemperatureC, brake.Strength(truck.Spec), _dashboard.Text.Split('\n')));
+                brake.TemperatureC, brake.Strength(truck.Spec), DashboardLines.Of(_dashboard.Text)));
         }
     }
 
@@ -57,6 +84,16 @@ public partial class PhysicsScenarios
         CheckDashboardBrakes();
         CheckDashboardLoad();
         CheckDashboardStops();
+        CheckGameDashboard();
+    }
+
+    private void CheckGameDashboard()
+    {
+        var shown = _gameLines!;
+        var stops = VillageBins.Length;
+        Check($"Painel no jogo ({shown.Speed} | {shown.Load} | {shown.Stop} | {shown.Pending})",
+            (shown.Speed, shown.Load, shown.Stop, shown.Pending) == ("0 km/h", $"Carga: 0 / {CollectingTruck.PayloadCapacityKg:0} kg",
+                $"Próxima: {VillageBins[0].DisplayName}", $"Paradas pendentes: {stops} de {stops}") ? 1 : 0, ok => ok == 1, "sim");
     }
 
     private void CheckDashboardDriving()
@@ -65,16 +102,16 @@ public partial class PhysicsScenarios
         static string Gearbox(DashboardMoment m) =>
             $"Marcha: {(m.Gear < 0 ? "ré" : m.Gear == 0 ? "neutro" : $"{m.Gear}ª")} ({(m.IsManual ? "manual" : "automático")})";
 
-        foreach (var name in new[] { "Ré", "Troca de câmbio" })
+        foreach (var name in new[] { Reversing, GearboxSwitch })
         {
             Check($"Painel em \"{name}\": velocidade diferente da do caminhão", _watched[name].Count(m => m.Speed != Speed(m.ForwardSpeed)), c => c == 0, "quadros");
             Check($"Painel em \"{name}\": marcha ou câmbio diferentes dos do caminhão", _watched[name].Count(m => m.Gearbox != Gearbox(m)), c => c == 0, "quadros");
         }
 
-        var reversing = _watched["Ré"];
+        var reversing = _watched[Reversing];
         Check("Painel andando: mostra velocidade e marcha para frente", reversing.Count(m => m.ForwardSpeed > 2 && m.Gearbox.Contains('ª') && m.Speed != "0 km/h"), c => c > 0, "quadros");
         Check("Painel de ré: mostra a ré e a velocidade", reversing.Count(m => m.ForwardSpeed < -1 && m.Gearbox.Contains(": ré") && m.Speed is not ("" or "0 km/h")), c => c > 0, "quadros");
-        var manual = _watched["Troca de câmbio"];
+        var manual = _watched[GearboxSwitch];
         Check("Painel no manual: mostra 2ª e manual", manual.Count(m => m.Time is > 9 and < 12 && m.Gearbox != "Marcha: 2ª (manual)"), c => c == 0, "quadros diferentes");
         Check("Painel de volta ao automático", manual[^1].Gearbox.Contains("(automático)") ? 1 : 0, ok => ok == 1, "sim");
     }
@@ -102,19 +139,20 @@ public partial class PhysicsScenarios
         }
     }
 
-    private static string[] Lines(CollectionMoment moment) => moment.Dashboard.Split('\n');
-
-    private static string LoadLine(CollectionMoment moment) => Lines(moment).ElementAtOrDefault(2) ?? "";
+    private static string LoadLine(CollectionMoment moment) => DashboardLines.Of(moment.Dashboard).Load;
 
     /// <summary>Next stop, where it is and how many are pending.</summary>
-    private static (string Stop, string Where, string Pending) StopLines(CollectionMoment moment) =>
-        Lines(moment) is { Length: 8 } lines ? (lines[5], lines[6], lines[7]) : ("", "", "");
+    private static (string Stop, string Where, string Pending) StopLines(CollectionMoment moment)
+    {
+        var lines = DashboardLines.Of(moment.Dashboard);
+        return (lines.Stop, lines.Where, lines.Pending);
+    }
 
     private void CheckDashboardLoad()
     {
         var run = _collections[WholeTrip];
         var work = run.Moments.Where(m => m.Phase == CollectionPhase.Unloading).ToArray();
-        Check("Painel: carga diferente da do caminhão", run.Moments.Count(m => LoadLine(m) != $"Carga: {m.PayloadKg:0} / 2500 kg"), c => c == 0, "quadros");
+        Check("Painel: carga diferente da pedida ao caminhão", run.Moments.Count(m => LoadLine(m) != $"Carga: {m.PayloadKg:0} / {CollectingTruck.PayloadCapacityKg:0} kg"), c => c == 0, "quadros");
         foreach (var (when, moment, kg) in new[]
         {
             ("antes da coleta", run.At(ArmAt), 0), ("depois da coleta", run.At(CompactedAt), 2000),

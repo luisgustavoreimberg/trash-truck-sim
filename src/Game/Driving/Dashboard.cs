@@ -36,7 +36,7 @@ public partial class Dashboard : PanelContainer
     public void ShowTruck(Truck truck)
     {
         // Without sign, as the gear already says which way it goes.
-        _speed.Text = $"{Mathf.RoundToInt(Mathf.Abs(truck.ForwardSpeed) * 3.6f)} km/h";
+        _speed.Text = $"{KmPerHour(Mathf.Abs(truck.ForwardSpeed))} km/h";
         var gear = truck.Powertrain.Gear switch { < 0 => "ré", 0 => "neutro", var forward => $"{forward}ª" };
         _gear.Text = $"Marcha: {gear} ({(truck.Commands.ManualGear is null ? "automático" : "manual")})";
 
@@ -66,6 +66,9 @@ public partial class Dashboard : PanelContainer
 
         _pending.Text = $"Paradas pendentes: {collector.PendingCount} de {collector.StopCount}";
     }
+
+    /// <summary>Whole number, so a parked truck does not read as "-0".</summary>
+    public static int KmPerHour(float metersPerSecond) => Mathf.RoundToInt(metersPerSecond * 3.6f);
 
     /// <summary>Roughly where a point is, as the driver sees it.</summary>
     private static string Direction(Truck truck, Vector3 point)

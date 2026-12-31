@@ -101,7 +101,7 @@ public partial class PhysicsScenarios : Node3D
         Launch("Descida automática", HillTop, d => new(Brake: d.Time < SettledAt || d.Time > DescentEndsAt ? 1 : 0));
         Launch("Descida em 1ª acelerando", HillTop, d => d.Time < SettledAt || d.Time > DescentEndsAt
             ? new(Brake: 1, ManualGear: 1) : new(Throttle: 1, ManualGear: 1));
-        Launch("Troca de câmbio", Pad("AsphaltPad"), d => new(d.ThrottleFor(8), ManualGear: d.Time is > 8 and < 12 ? 2 : null));
+        Launch(GearboxSwitch, Pad("AsphaltPad"), d => new(d.ThrottleFor(8), ManualGear: d.Time is > 8 and < 12 ? 2 : null));
         Launch("Descida em 1ª", HillTop, d => Descend(d, gear: 1));
         Launch("Descida em 4ª", HillTop, d => Descend(d, gear: 4));
         Launch("Marcha presa", Pad("AsphaltPad"), d => new(Throttle: 1, ManualGear: 2));
@@ -130,7 +130,7 @@ public partial class PhysicsScenarios : Node3D
         Launch("Trocas seguidas cheio devagar", Pad("AsphaltPad"), d => Weave(d, ModerateCurveSpeed), full: true, endsAt: WeaveEndsAt);
         Launch("Trocas seguidas vazio", Pad("AsphaltPad"), d => Weave(d, WeaveSpeed), endsAt: WeaveEndsAt);
 
-        Launch("Descida longa em 4ª", HillTop, d => DescendAt(d, gear: 4), full: true, endsAt: LongDescentEndsAt);
+        Launch(LongDescent, HillTop, d => DescendAt(d, gear: 4), full: true, endsAt: LongDescentEndsAt);
         Launch("Descida longa em 2ª", HillTop, d => DescendAt(d, gear: 2), full: true, endsAt: LongDescentEndsAt);
         // Collecting on a flat street: up to speed and back to a stop, over and over, with a full truck.
         Launch("Anda e para cheio", Pad("AsphaltPad"), d => d.Time < SettledAt || (d.Time - SettledAt) % StopAndGoPeriod > StopAndGoPeriod / 2
@@ -142,7 +142,7 @@ public partial class PhysicsScenarios : Node3D
             ? StopOnDescent(d, HotStopAt)
             : StopOnDescent(d, CooledStopAt), full: true, endsAt: CooledStopAt + 8);
 
-        Launch("Ré", Pad("AsphaltPad"), d => d.Time < ReleasedAt
+        Launch(Reversing, Pad("AsphaltPad"), d => d.Time < ReleasedAt
             ? new(d.ThrottleFor(5))
             : d.Time < 17 ? new(Throttle: d.Truck.ForwardSpeed > -2 ? 0.5f : 0, Brake: d.Truck.ForwardSpeed > 0.5f ? 0.5f : 0, Reverse: true)
             : new(Throttle: 0.5f, Brake: d.Truck.ForwardSpeed < -0.5f ? 0.5f : 0));
@@ -416,8 +416,8 @@ public partial class PhysicsScenarios : Node3D
         }
         foreach (var name in new[] { "Descida automática", "Descida em 1ª acelerando" })
             Check($"{name}: rotação máxima", Drive(name).Between(SettledAt, DescentEndsAt).Samples.Max(s => s.EngineRpm), rpm => rpm <= MaxRpm * 1.05f, "rpm");
-        Check("Troca de câmbio: manual segura a marcha pedida", Drive("Troca de câmbio").Between(9, 12).Samples.Count(s => s.Gear != 2), count => count == 0, "quadros fora da 2ª");
-        Check("Troca de câmbio: automático volta a escolher", Drive("Troca de câmbio").Between(14, EndsAt).Last.Gear, gear => gear >= 3, "ª marcha");
+        Check("Troca de câmbio: manual segura a marcha pedida", Drive(GearboxSwitch).Between(9, 12).Samples.Count(s => s.Gear != 2), count => count == 0, "quadros fora da 2ª");
+        Check("Troca de câmbio: automático volta a escolher", Drive(GearboxSwitch).Between(14, EndsAt).Last.Gear, gear => gear >= 3, "ª marcha");
         var flat = Drive("Asfalto").Between(0, ManeuverAt);
         Check("Automático: marcha na velocidade de cruzeiro", flat.Last.Gear, gear => gear >= 3, "ª marcha");
         Check("Automático: reduções ao acelerar no plano", flat.Shifts.Count(s => s.To < s.From), count => count == 0, "trocas");
@@ -437,7 +437,7 @@ public partial class PhysicsScenarios : Node3D
         Check("Redução brusca: rotação máxima", forced.Samples.Max(s => s.EngineRpm), rpm => rpm <= MaxRpm * 1.02f, "rpm");
         Check("Redução brusca: chega à 1ª", forced.Last.Gear, gear => gear == 1, "ª marcha");
 
-        var reversing = Drive("Ré");
+        var reversing = Drive(Reversing);
         Check("Ré: marcha só engata quase parado", reversing.Samples.Where(s => s.Gear < 0).Max(s => s.ForwardSpeed), s => s < 1.5f, "m/s");
         Check("Ré: anda para trás", reversing.Between(15, 17).Last.ForwardSpeed, s => s < -1.5f, "m/s");
         Check("Ré: volta a andar para frente", reversing.Samples[^1].ForwardSpeed, s => s > 1, "m/s");
@@ -531,7 +531,7 @@ public partial class PhysicsScenarios : Node3D
 
     private void CheckBrakeHeat()
     {
-        var high = Drive("Descida longa em 4ª");
+        var high = Drive(LongDescent);
         var low = Drive("Descida longa em 2ª");
         var fadeStartsAt = high.Truck.Spec.BrakeFadeStartC;
         foreach (var drive in new[] { high, low })
@@ -615,7 +615,7 @@ public partial class PhysicsScenarios : Node3D
         Approved("subida vazio", Drive("Subida automática").Between(SettledAt, EndsAt).Last.ForwardSpeed, 8.5f, "m/s");
         Approved("subida cheio", Drive("Subida automática cheio").Between(SettledAt, EndsAt).Last.ForwardSpeed, 4.73f, "m/s");
 
-        Approved("freio na descida em 4ª", Drive("Descida longa em 4ª").Between(0, LongDescentEndsAt).HottestBrakeC, 260, "°C");
+        Approved("freio na descida em 4ª", Drive(LongDescent).Between(0, LongDescentEndsAt).HottestBrakeC, 260, "°C");
         Approved("freio no anda e para", Drive("Anda e para cheio").Between(0, StopAndGoEndsAt).HottestBrakeC, 132, "°C");
     }
 

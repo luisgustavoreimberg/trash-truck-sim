@@ -135,9 +135,9 @@ Usa uma pista simples com reta, curva, rampa e trecho de terra. O resto da vers�
 - [x] [**T16 · Dinheiro e XP**](../../.scratch/v0.1/issues/16-dinheiro-e-xp.md) · 5 pontos · depende de: T10, T13
   - [x] (3) Pagamento do serviço, venda de energia e XP, conforme as regras abaixo
   - [x] (2) Detecção de colisões para o bônus de condução limpa
-- [ ] [**T17 · Painel de direção**](../../.scratch/v0.1/issues/17-painel-de-direcao.md) · 3 pontos · depende de: T14
-  - [ ] (2) Velocidade, marcha, carga e temperatura dos freios
-  - [ ] (1) Próxima parada e paradas pendentes
+- [x] [**T17 · Painel de direção**](../../.scratch/v0.1/issues/17-painel-de-direcao.md) · 3 pontos · depende de: T14
+  - [x] (2) Velocidade, marcha, carga e temperatura dos freios
+  - [x] (1) Próxima parada e paradas pendentes
 - [ ] [**T18 · Início e fim do turno**](../../.scratch/v0.1/issues/18-inicio-e-fim-do-turno.md) · 3 pontos · depende de: T14, T15, T16
   - [ ] (1) Iniciar o turno e encerrar antes da hora
   - [ ] (2) Resumo com ganhos, dedução e XP
