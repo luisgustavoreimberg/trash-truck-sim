@@ -19,6 +19,9 @@ public partial class Main : Node3D
         ["RearRight"] = "Traseira direita",
     };
 
+    /// <summary>To be tuned with the whole shift playable.</summary>
+    private static readonly ServicePay ProvisionalPay = new(Value: 1000, Xp: 100, CleanDrivingXp: 50);
+
     private Truck? _truck;
     private Shift _shift = null!;
     private Collector _collector = null!;
@@ -38,7 +41,7 @@ public partial class Main : Node3D
         // The scene has the bins in the order of the route.
         var bins = GetNode("Village/Bins").GetChildren().Cast<Bin>().ToArray();
         var truck = TruckScene.Instantiate<Truck>();
-        _shift = new Shift(new Route(bins.Select(bin => bin.Stop)), truck.Spec.PayloadCapacityKg);
+        _shift = new Shift(new Route(bins.Select(bin => bin.Stop)), truck.Spec.PayloadCapacityKg, ProvisionalPay);
         _collector = new Collector(_shift, bins, GetNode<Marker3D>("Village/PowerPlant/UnloadingBay").GlobalTransform);
         DropAt("Village/Spots/Start", truck);
         GD.Print($"Turno iniciado. Paradas pendentes: {_shift.PendingStops.Count}");
@@ -94,6 +97,7 @@ public partial class Main : Node3D
             + $"Velocidade: {KmPerHour(truck.ForwardSpeed)} km/h   Marcha: {GearLabel(truck.Powertrain.Gear)}   "
             + $"Câmbio: {(truck.Commands.ManualGear is null ? "automático" : "manual")}   Motor: {truck.Powertrain.EngineRpm:0} rpm   "
             + $"Peso: {truck.Mass:0} kg   Carga do turno: {_shift.PayloadKg:0} kg   Entregue: {_shift.DeliveredKg:0} kg\n"
+            + $"Condução limpa: {(_shift.HasCollided ? "não, houve colisão" : "sim")}\n"
             + $"Freio mais quente: {hottest.TemperatureC:0} °C, com {hottest.Strength(truck.Spec) * 100:0}% da força\n\n"
             + "Compressão, força no piso, velocidade da banda e piso por roda\n" + string.Join("\n", wheels);
     }

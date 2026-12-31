@@ -183,7 +183,7 @@ public partial class PhysicsScenarios
             return driver(d);
         }, endsAt: endsAt);
         var truck = Drive(name).Truck;
-        var shift = new Shift(new Route(bins.Select(b => b.Stop)), truck.Spec.PayloadCapacityKg);
+        var shift = new Shift(new Route(bins.Select(b => b.Stop)), truck.Spec.PayloadCapacityKg, TestPay);
         run = new(new Collector(shift, bins, UnloadingBay), shift, bins);
         run.Collector.Use(truck);
         return _collections[name] = run;
@@ -212,7 +212,7 @@ public partial class PhysicsScenarios
             return new(Brake: 1, Arm: true, Compactor: true);
         }, endsAt: endsAt);
         var first = Drive($"{name}: o antigo").Truck;
-        var shift = new Shift(new Route([bin.Stop]), first.Spec.PayloadCapacityKg);
+        var shift = new Shift(new Route([bin.Stop]), first.Spec.PayloadCapacityKg, TestPay);
         run = new(new Collector(shift, [bin], UnloadingBay), shift, [bin]);
         run.Collector.Use(first);
         return _collections[name] = run;

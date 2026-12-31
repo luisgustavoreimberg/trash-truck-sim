@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -6,8 +7,14 @@ namespace TrashTruck.Game;
 
 public partial class Truck : RigidBody3D
 {
+    /// <summary>Cosine of the widest angle from the truck's up at which a contact still counts as underside: 45°.</summary>
+    private const float UndersideAlignment = 0.707f;
+
     private readonly PayloadSwing _payloadSwing = new();
     private float _carriedKg;
+    // The state of a tick with a contact already has the blow taken out of its velocity.
+    private Vector3 _velocityBefore;
+    private Vector3 _spinBefore;
 
     [Export] public TruckSpec Spec { get; set; } = null!;
 
@@ -30,6 +37,12 @@ public partial class Truck : RigidBody3D
     public float PayloadKg { get; set; }
 
     private float TargetPayloadKg => Mathf.Clamp(PayloadKg, 0, Spec.PayloadCapacityKg);
+
+    /// <summary>Raised when the truck runs into something hard enough to count.</summary>
+    public event Action? Collided;
+
+    /// <summary>Fastest the truck has run into anything, its underside aside, in m/s.</summary>
+    public float HardestImpact { get; private set; }
 
     /// <summary>In m/s, negative when moving backwards.</summary>
     public float ForwardSpeed => -LinearVelocity.Dot(GlobalBasis.Z);
@@ -66,6 +79,24 @@ public partial class Truck : RigidBody3D
                 brakeTorque,
                 (float)delta);
         }
+    }
+
+    public override void _IntegrateForces(PhysicsDirectBodyState3D state)
+    {
+        for (var i = 0; i < state.GetContactCount(); i++)
+        {
+            // From what was touched towards the truck, in the world. Along the truck's own up, it is the underside scraping.
+            var normal = state.GetContactLocalNormal(i);
+            if (normal.Dot(state.Transform.Basis.Y) > UndersideAlignment) continue;
+
+            var arm = state.GetContactLocalPosition(i) - state.Transform * CenterOfMass;
+            var approach = -(_velocityBefore + _spinBefore.Cross(arm)).Dot(normal);
+            HardestImpact = Mathf.Max(HardestImpact, approach);
+            if (approach > Spec.CollisionSpeed) Collided?.Invoke();
+        }
+
+        _velocityBefore = state.LinearVelocity;
+        _spinBefore = state.AngularVelocity;
     }
 
     private void Carry(float payloadKg)

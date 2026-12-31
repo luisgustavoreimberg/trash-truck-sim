@@ -89,7 +89,9 @@ public sealed class Collector(Shift shift, IReadOnlyList<Bin> bins, Transform3D 
     {
         _lifted?.PutBack();
         _lifted = null;
+        if (_truck is not null) _truck.Collided -= shift.RecordCollision;
         _truck = truck;
+        _truck.Collided += shift.RecordCollision;
         _truck.PayloadKg = PayloadKg;
         // A button still held from before is not a new press.
         _armWasPressed = _compactorWasPressed = true;

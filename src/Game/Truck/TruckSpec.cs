@@ -152,6 +152,10 @@ public partial class TruckSpec : Resource
     /// <summary>Acceleration the next gear must still offer with the current throttle and slope, in m/s². Prevents hunting uphill.</summary>
     [Export] public float MinUpshiftAcceleration { get; set; }
 
+    [ExportGroup("Collision")]
+    /// <summary>Running into something faster than this, in m/s along the contact normal, counts as a collision. Scraping the underside never does.</summary>
+    [Export] public float CollisionSpeed { get; set; }
+
     [ExportGroup("Collection")]
     /// <summary>From the middle of the truck to the middle of a bin the arm can pick up, nearest (x) and farthest (y), in m.</summary>
     [Export] public Vector2 ArmReach { get; set; }

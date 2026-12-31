@@ -53,6 +53,7 @@ DirectionChangeSpeed = 1.0
 UpshiftRpm = Vector2(1800, 2900)
 DownshiftRpm = Vector2(900, 1400)
 MinUpshiftAcceleration = 0.05
+CollisionSpeed = 1.0
 ArmReach = Vector2(1.6, 2.8)
 ArmSlide = 0.5
 MaxCollectionAngleDegrees = 10.0

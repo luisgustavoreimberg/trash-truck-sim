@@ -151,6 +151,7 @@ public partial class PhysicsScenarios : Node3D
         LaunchVillage();
         LaunchCollection();
         LaunchUnloading();
+        LaunchCollisions();
     }
 
     public override void _PhysicsProcess(double delta)
@@ -178,6 +179,7 @@ public partial class PhysicsScenarios : Node3D
             CheckRollover();
             CheckVillage();
             CheckCollection();
+            CheckCollisions();
             CheckUnloading();
             CheckApprovedHandling();
             CheckNothingExplodes();
@@ -671,6 +673,7 @@ public partial class PhysicsScenarios : Node3D
         if (full) truck.PayloadKg = truck.Spec.PayloadCapacityKg;
         truck.Transform = place.Translated(Vector3.Up * 0.5f);
         AddChild(truck);
+        truck.Collided += () => _collidedDrives.Add(name);
         _drives.Add(new TestDrive(name, truck, driver, endsAt));
     }
 
